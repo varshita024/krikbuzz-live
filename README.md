@@ -1,70 +1,158 @@
 # Krikbuzz Live
 
-A real-time cricket match centre. A ball simulator drives an always-live demo
-match (`demo`); every delivery is persisted with a monotonic `seq`, fanned out
-over WebSocket, and powers predictions, chat, commentary and "Ask the match".
+A real-time cricket match centre. A deterministic simulator drives an
+always-live demo match (`demo`, T20, fictional teams); every delivery is
+persisted with a monotonic `seq`, fanned out over WebSocket, and powers
+predictions, fan chat, AI commentary, "Ask the match" and push alerts.
 
-## Run
+## Stack
+
+- **Monorepo** (npm workspaces): `client/` (React + Vite + Tailwind +
+  TanStack Query + Zustand + Framer Motion), `server/` (Express + `ws` +
+  Prisma + PostgreSQL + optional ioredis), `shared/` (types + Zod schemas +
+  pure cricket rules).
+- TypeScript strict everywhere; every input validated with Zod.
+
+## Quick start (local)
 
 ```bash
 npm install
-npm start            # http://localhost:3000
-npm test             # contract tests (server must be running)
-npm run seed:admin -- you@example.com   # promote a user to admin
+cp .env.example server/.env      # fill DATABASE_URL, JWT_SECRET, ADMIN_*
+npm run db:push -w server        # create tables (or: npm run db:push)
+npm run dev:server               # API + WS + simulator on :3000
+npm run dev:client               # Vite dev server on :5173
 ```
 
-Env vars: `PORT`, `SIM_INTERVAL_MS` (default 2600), and optional LLM config:
-`LLM_API_KEY`, `LLM_BASE_URL` (default OpenRouter), `LLM_MODEL`.
-Any OpenAI-compatible endpoint works (Groq, OpenRouter, Together, vLLM…).
-Without a key, deterministic grounded fallbacks are used — nothing blocks.
+Or everything through Docker Compose (Postgres included):
+
+```bash
+docker compose --profile app up --build
+```
+
+Two app instances behind Redis for the scale-out path:
+
+```bash
+docker compose --profile redis --profile app up --scale app=2
+```
+
+## Environment
+
+See `.env.example`. Highlights:
+
+| Var | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string (required) |
+| `JWT_SECRET` | JWT signing secret (min 16 chars) |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | seeds the admin account on boot |
+| `BALL_INTERVAL_MS` | ball cadence, default 2500 (min 500) |
+| `REDIS_URL` | enables pub/sub fan-out + simulator leader lock |
+| `LLM_PROVIDER` | `gemini` (primary), `groq` (fallback), `mock` |
+| `GEMINI_API_KEY` / `GROQ_API_KEY` | provider keys |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | web push (optional) |
+
+Without any LLM key the match keeps running on deterministic template
+commentary and the keyword router for Ask — nothing blocks.
 
 ## Architecture
 
-```
-simulator (engine.js) ──► SQLite (balls, predictions, chat, users)
-        │                        │
-        ▼                        ▼
-   WS hub (hub.js)          REST API (routes.js)
-        │                        │
-        └────► fans ◄─────────────┘   static UI (public/)
+```mermaid
+flowchart LR
+  subgraph sim["Simulator (leader only)"]
+    RT[match runtime<br/>cursor · atomic seq · scoring]
+  end
+  subgraph api["Express API"]
+    R[/api/*/]
+    AUTH[bcrypt + JWT<br/>fan / admin]
+  end
+  subgraph realtime["WebSocket hub"]
+    HUB[rooms per match<br/>syncing buffer → replay → live]
+  end
+  PG[(PostgreSQL<br/>balls · predictions · chat · cache)]
+  RD[(Redis<br/>pub/sub + leader lock)]
+  LLM[LLM providers<br/>commentary · ask · moderate]
+  UI[React client<br/>PWA + push + voice]
+
+  RT -->|tx: seq+1, insert ball| PG
+  RT -->|publish| HUB
+  HUB <-->|REDIS_URL set| RD
+  API -- R --> PG
+  HUB --> UI
+  R --> LLM
+  RT -.->|non-blocking queue| LLM
 ```
 
-- **Sequencing**: `balls.seq` is an AUTOINCREMENT primary key — total order per
-  match. `GET /api/matches/:id/balls?since=N` and `WS /ws?matchId=&since=N`
-  both replay everything after `seq N` before live traffic resumes.
-- **Scoreboard**: computed from stored balls — legal balls only (wides/no-balls
-  add runs but not deliveries), so overs/run-rate are correct to the ball.
-- **Predictions**: open only for the next un-started over; locked implicitly
-  once its first ball exists. Scored at over end: 10 exact bucket, 3 adjacent.
-- **Chat**: 5 msgs / 10 s per user (in-memory sliding window), LLM moderation
-  → HTTP 422 on abuse.
-- **Ask the match**: answers are generated with a stats-only prompt containing
-  score, top scorers, leaderboard, current over. The model is instructed to
-  reply `CANNOT_ANSWER` when data is insufficient; deterministic fallbacks
-  answer the common questions without any model at all — numbers always come
-  from the DB, never invented.
+One writer per match: a transaction allocates `seq` and stores the ball,
+*then* it is published. With `REDIS_URL` set, only the renewable-lock holder
+runs the simulator; other instances still serve API/WS and receive balls via
+pub/sub.
 
 ## API contract
 
-See `test/contract.test.js` — it exercises every required endpoint.
+```bash
+curl localhost:3000/api/health
+# {"status":"ok"}
 
-## Scaling notes (G1)
+curl -X POST localhost:3000/api/auth/signup -H 'content-type: application/json' \
+  -d '{"email":"fan@example.com","password":"password123","name":"Fan"}'
+# {"token":"...","user":{...}}
 
-The hub is a single-process `ws` room map. To scale horizontally: run N
-stateless API/WS instances behind a load balancer and add Redis pub/sub —
-publish each ball event to `match:<id>` and have every instance broadcast to
-its local sockets. Ball persistence stays single-writer (the simulator);
-reads (`balls?since`) are safe on replicas via a read replica.
+curl localhost:3000/api/matches
+curl 'localhost:3000/api/matches/demo/balls?since=120'
+curl localhost:3000/api/matches/demo/scorecard
+curl localhost:3000/api/matches/demo/leaderboard
+curl -X POST localhost:3000/api/matches/demo/predictions \
+  -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"innings":1,"over":5,"bucket":"6-10"}'
+curl -X POST localhost:3000/api/matches/demo/chat \
+  -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"text":"What a knock!"}'
+curl -X POST localhost:3000/api/matches/demo/ask \
+  -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"question":"who is the top scorer?"}'
+curl -X POST localhost:3000/api/matches/demo/simulate \
+  -H "authorization: Bearer $ADMIN_TOKEN" -H 'content-type: application/json' \
+  -d '{"count":5}'        # admin only
+```
 
-## What breaks first at 100k fans
+WebSocket: `ws://host/ws?matchId=demo&since=<seq>` — replay of every missed
+ball in order, then live. Message types: `ball`, `commentary`,
+`prediction_window`, `leaderboard`, `chat`, `summary`, `replay_done`.
 
-1. **JSON serialization per send** — `JSON.stringify` once per message is
-   already shared, but per-socket backpressure isn't handled; slow clients
-   need per-socket queues + drop-oldest on `balls` (score is recoverable via
-   `since=` replay).
-2. **Replay storms** — a mass reconnect re-queries and re-sends history;
-   shard replay by seq ranges or serve snapshots.
-3. **SQLite writes** — fine for one ball/2.6 s; chat inserts would need
-   batching or Postgres at real scale.
-4. **LLM calls** — already non-blocking with timeouts; add a queue + cache
-  for commentary templates at scale.
+## Tests & load test
+
+```bash
+npm test                 # Vitest: cricket rules + API contract + WS replay
+npm run typecheck && npm run lint
+npm run build
+
+# 50-client fan-out test against a running server
+npm run loadtest -- http://localhost:3000 50 30
+```
+
+The load test connects at the current `lastSeq` (live-only), reports missed
+deliveries, p50/p95/max delivery delay vs ball `createdAt`, and client spread.
+Against the dev server on localhost it reports 0 missed and p95 ≈ 50 ms.
+
+## Assumptions & notes
+
+- Signup always creates `fan`; the body `role` field is ignored (tested).
+  Admin comes only from `ADMIN_EMAIL`/`ADMIN_PASSWORD` at boot.
+- Demo match data is fictional — no real players, teams or boards.
+- `seq` is monotonic across innings, cycles and restarts; the simulator
+  resumes from the last stored ball.
+- Predictions: one per fan per (cycle, innings, over); locks when the over's
+  first delivery is generated; 10 pts exact bucket, 3 adjacent.
+- Chat: 5 msgs / 10 s sliding window → 429; local multilingual blocklist then
+  a 1.5 s-timeout LLM classifier → 422. LLM down ⇒ blocklist decides.
+- "Ask the match": the LLM only maps the question to a fixed intent; the
+  server computes every number from stored balls and fills a template.
+  Unsupported questions get "I can't answer that from this match's data."
+- Commentary: template line ships with the ball instantly; a background
+  queue asks the LLM for 12 balls/call, caches by facts-hash, and a new line
+  arrives as `{"type":"commentary","seq":...}`. Output is verified (numbers
+  and names must appear in the ball facts) or the template is kept.
+- Docker image runs `prisma db push` on boot (no migration files yet);
+  Render uses the same command as the release step.
+- PWA caches only the shell and the last scorecard — never POSTs, auth or WS.
+
+See `docs/WALKTHROUGH.md` for the design deep-dives.
