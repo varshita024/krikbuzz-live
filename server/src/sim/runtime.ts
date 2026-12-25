@@ -46,6 +46,7 @@ function bowlingSquad(innings: 1 | 2, match: Match) {
 export class MatchRuntime {
   state: RuntimeState | null = null;
   private listeners = new Set<(msg: WsServerMessage) => void>();
+  private lastOpenSig = '';
 
   onEvent(fn: (msg: WsServerMessage) => void) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   emit(msg: WsServerMessage) { for (const fn of this.listeners) { try { fn(msg); } catch { /* */ } } }
@@ -217,7 +218,12 @@ export class MatchRuntime {
     const out = this.toWireBall(ball);
     this.emit({ type: 'ball', ball: out });
     this.emit({ type: 'scoreboard', scoreboard: this.scoreboard() });
-    this.emit({ type: 'prediction_window', openOver: this.openOver() });
+    const open = this.openOver();
+    const sig = open ? `${open.innings}:${open.over}` : 'none';
+    if (sig !== this.lastOpenSig) {
+      this.lastOpenSig = sig;
+      this.emit({ type: 'prediction_window', openOver: open });
+    }
 
     // side effects (non-blocking)
     if (res.overComplete || res.inningsComplete) {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
@@ -19,6 +19,29 @@ function ballText(b: Ball): string {
   if (!b.isLegal) return b.extraType === 'wide' ? 'wd' : 'nb';
   return b.runsBat === 0 ? '·' : String(b.runsBat);
 }
+
+const FeedItem = memo(function FeedItem({ b, cmt }: { b: Ball; cmt?: string }) {
+  const tone = ballTone(b);
+  return (
+    <li className="card feed-item p-3 flex gap-3 items-start">
+      <div className={`w-9 h-9 rounded-xl flex flex-col items-center justify-center font-display font-extrabold text-sm flex-none ${
+        tone === 'wkt' ? 'bg-[#C81E3A]/30 text-white' :
+        tone === 'six' ? 'bg-[#FFB000]/20 text-[#FFB000]' :
+        tone === 'four' ? 'bg-[#FFB000]/10 text-[#FFB000]' :
+        tone === 'extra' ? 'bg-white/10 text-white' : 'bg-white/5 text-[#8b93b8]'}`}>
+        <span>{ballText(b)}</span>
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-semibold">
+          {b.wicketPlayer ? `${b.wicketPlayer} out` : `${b.batter} ${b.runsBat > 0 ? `+${b.runsBat}` : ''}`}
+          <span className="text-[#8b93b8] font-normal text-xs ml-2">{b.bowler} · over {b.over}.{b.ballInOver}</span>
+        </div>
+        {cmt && <div className="text-xs text-[#aab2d5] italic mt-0.5 truncate">{cmt}</div>}
+      </div>
+      <span className="text-[10px] text-[#8b93b8] tnum flex-none">{b.innings === 2 ? '2nd' : '1st'} inn</span>
+    </li>
+  );
+});
 
 export function BallFeed() {
   const balls = useStore(s => s.balls);
@@ -44,29 +67,9 @@ export function BallFeed() {
         </div>
       ) : (
         <ol className="space-y-2" aria-live="polite" aria-label="Deliveries">
-          {balls.map(b => {
-            const tone = ballTone(b);
-            const cmt = commentary[b.seq] ?? b.commentary;
-            return (
-              <li key={b.seq} className="card feed-item p-3 flex gap-3 items-start">
-                <div className={`w-9 h-9 rounded-xl flex flex-col items-center justify-center font-display font-extrabold text-sm flex-none ${
-                  tone === 'wkt' ? 'bg-[#C81E3A]/30 text-white' :
-                  tone === 'six' ? 'bg-[#FFB000]/20 text-[#FFB000]' :
-                  tone === 'four' ? 'bg-[#FFB000]/10 text-[#FFB000]' :
-                  tone === 'extra' ? 'bg-white/10 text-white' : 'bg-white/5 text-[#8b93b8]'}`}>
-                  <span>{ballText(b)}</span>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-semibold">
-                    {b.wicketPlayer ? `${b.wicketPlayer} out` : `${b.batter} ${b.runsBat > 0 ? `+${b.runsBat}` : ''}`}
-                    <span className="text-[#8b93b8] font-normal text-xs ml-2">{b.bowler} · over {b.over}.{b.ballInOver}</span>
-                  </div>
-                  {cmt && <div className="text-xs text-[#aab2d5] italic mt-0.5 truncate">{cmt}</div>}
-                </div>
-                <span className="text-[10px] text-[#8b93b8] tnum flex-none">{b.innings === 2 ? '2nd' : '1st'} inn</span>
-              </li>
-            );
-          })}
+          {balls.map(b => (
+            <FeedItem key={b.seq} b={b} cmt={commentary[b.seq] ?? b.commentary} />
+          ))}
         </ol>
       )}
       {/* polite live region announcing latest ball */}

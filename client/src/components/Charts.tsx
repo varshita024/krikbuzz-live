@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { useStore } from '../store';
 import type { Ball } from '@krikbuzz/shared';
 
@@ -31,6 +32,17 @@ export function RunRateWorm({ balls }: { balls: Ball[] }) {
     </div>
   );
 }
+
+/** Charts subscribe to the store directly so App doesn't re-render per ball. */
+export const ChartsRow = memo(function ChartsRow() {
+  const balls = useStore(s => s.balls);
+  return (
+    <>
+      <RunRateWorm balls={balls} />
+      <OverBars balls={balls} />
+    </>
+  );
+});
 
 /** Per-over run bar chart for the active innings. */
 export function OverBars({ balls }: { balls: Ball[] }) {

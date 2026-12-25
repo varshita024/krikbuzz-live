@@ -5,7 +5,7 @@ import { Scoreboard } from './components/Scoreboard';
 import { BallFeed, ScorecardPanel, PredictPanel, ChatPanel, AskPanel, TabBar } from './components/Panels';
 import { AuthModal, UserChip } from './components/Auth';
 import { PushOptIn } from './components/PushOptIn';
-import { RunRateWorm, OverBars } from './components/Charts';
+import { ChartsRow } from './components/Charts';
 import { useQuery } from '@tanstack/react-query';
 import { api } from './lib/api';
 import type { ChatMessage, LeaderboardRow } from '@krikbuzz/shared';
@@ -24,7 +24,6 @@ function ConnPill() {
 export default function App() {
   useMatchSocket();
   const tab = useStore(s => s.tab);
-  const balls = useStore(s => s.balls);
 
   // initial REST hydration: scoreboard, leaderboard, recent chat
   const { data: matches } = useQuery({ queryKey: ['matches'], queryFn: () => api<any>('/matches'), refetchInterval: 30000 });
@@ -54,8 +53,7 @@ export default function App() {
 
       <main className="max-w-6xl mx-auto px-4 mt-4">
         <Scoreboard />
-        <RunRateWorm balls={balls} />
-        <OverBars balls={balls} />
+        <ChartsRow />
 
         {/* desktop: scoreboard top; feed middle; predict+leaderboard left; chat+ask right */}
         <div className="hidden md:grid md:grid-cols-12 gap-4 mt-4">

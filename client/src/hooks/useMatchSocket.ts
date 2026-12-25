@@ -8,7 +8,6 @@ const BACKOFF_MAX = 15000;
 export function useMatchSocket() {
   const wsRef = useRef<WebSocket | null>(null);
   const attempts = useRef(0);
-  const closedByUs = useRef(false);
 
   useEffect(() => {
     let disposed = false;
@@ -45,7 +44,7 @@ export function useMatchSocket() {
         }
       };
       ws.onclose = () => {
-        if (disposed || closedByUs.current) return;
+        if (disposed || ws !== wsRef.current) return; // stale socket replaced by reconnect()
         useStore.getState().set({ conn: 'reconnecting' });
         const jitter = Math.random() * 400;
         const delay = Math.min(BACKOFF_MAX, BACKOFF_BASE * 2 ** attempts.current) + jitter;
@@ -57,15 +56,20 @@ export function useMatchSocket() {
 
     connect();
 
+    const reconnect = () => {
+      if (wsRef.current && wsRef.current.readyState !== WebSocket.CLOSED) {
+        try { wsRef.current.close(); } catch { /* */ }
+      }
+      connect();
+    };
     // reconnect on tab visible / online
-    const onVisible = () => { if (document.visibilityState === 'visible' && wsRef.current?.readyState !== WebSocket.OPEN) { closedByUs.current = false; connect(); } };
-    const onOnline = () => { closedByUs.current = false; connect(); };
+    const onVisible = () => { if (document.visibilityState === 'visible' && wsRef.current?.readyState !== WebSocket.OPEN) reconnect(); };
+    const onOnline = () => reconnect();
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('online', onOnline);
 
     return () => {
       disposed = true;
-      closedByUs.current = true;
       if (reconnectTimer) clearTimeout(reconnectTimer);
       wsRef.current?.close();
       document.removeEventListener('visibilitychange', onVisible);
