@@ -19,13 +19,15 @@ function tokLabel(b: Ball): string {
 export function Scoreboard() {
   const sb = useStore(s => s.scoreboard);
   const balls = useStore(s => s.balls);
-  if (!sb) return <div className="card p-6 skel h-40" aria-label="Loading scoreboard" />;
 
   // this over's deliveries (newest first -> reverse)
   const overBalls = useMemo(() => {
+    if (!sb) return [];
     const cur = balls.filter(b => b.innings === sb.currentInnings && b.over === sb.currentOver);
     return cur.slice().reverse().slice(-6);
-  }, [balls, sb.currentInnings, sb.currentOver]);
+  }, [balls, sb]);
+
+  if (!sb) return <div className="card p-6 skel h-40" aria-label="Loading scoreboard" />;
 
   const statusLabel = sb.status === 'live' ? 'LIVE' : sb.status === 'innings_break' ? 'INNINGS BREAK' : 'FULL TIME';
   const situation = sb.need != null && sb.target != null
