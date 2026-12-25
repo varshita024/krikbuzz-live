@@ -1,17 +1,30 @@
 {
   "name": "krikbuzz-live",
-  "version": "1.0.0",
+  "private": true,
+  "version": "2.0.0",
   "description": "Krikbuzz Live - real-time cricket match centre",
-  "main": "server.js",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js",
-    "test": "node test/contract.test.js",
-    "seed:admin": "node scripts/make-admin.js"
+    "dev": "npm run dev -w server & npm run dev -w client",
+    "dev:server": "npm run dev -w server",
+    "dev:client": "npm run dev -w client",
+    "build": "npm run build -w shared && npm run build -w server && npm run build -w client",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test -w server",
+    "loadtest": "tsx server/scripts/loadtest.ts",
+    "db:push": "npm run db:push -w server",
+    "db:migrate": "npm run db:migrate -w server"
   },
-  "dependencies": {
-    "express": "^4.21.2",
-    "ws": "^8.18.0"
+  "engines": {
+    "node": ">=20"
   },
-  "engines": { "node": ">=22.5" }
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "typescript-eslint": "^8.77.0"
+  }
 }

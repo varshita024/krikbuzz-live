@@ -1,0 +1,41 @@
+version: "3.9"
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: krikbuzz
+      POSTGRES_PASSWORD: krikbuzz
+      POSTGRES_DB: krikbuzz
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U krikbuzz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    profiles: ["redis"]
+  app:
+    build: .
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment: &app-env
+      DATABASE_URL: postgresql://krikbuzz:krikbuzz@postgres:5432/krikbuzz
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: change-me
+      CLIENT_ORIGIN: http://localhost:5173
+    ports: ["3000:3000"]
+    profiles: ["app"]
+  # second instance for the multi-node profile (share Redis for pub/sub + leader lock)
+  app-b:
+    build: .
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+    environment: *app-env
+    ports: ["3001:3000"]
+    profiles: ["multi"]
+volumes:
+  pgdata:

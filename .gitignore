@@ -2,3 +2,9 @@ node_modules/
 data/
 .env
 *.log
+dist/
+client/dist/
+server/dist/
+shared/dist/
+*.tsbuildinfo
+pgdata/

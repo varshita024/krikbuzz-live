@@ -1,0 +1,145 @@
+// Krikbuzz Prisma schema — PostgreSQL.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         String   @default("fan") // fan | admin
+  createdAt    DateTime @default(now())
+
+  predictions  Prediction[]
+  chatMessages ChatMessage[]
+  pushSubs     PushSubscription[]
+}
+
+model Match {
+  id           String   @id // "demo"
+  name         String
+  battingTeam  String
+  bowlingTeam  String
+  players      Json     // squads per side
+  status       String   @default("live") // live | innings_break | finished
+  cycle        Int      @default(1)
+  lastSeq      BigInt   @default(0) // global monotonic seq for this match
+  target       Int?
+  createdAt    DateTime @default(now())
+
+  balls        Ball[]
+  predictions  Prediction[]
+  chatMessages ChatMessage[]
+}
+
+model Ball {
+  id           BigInt   @id @default(autoincrement())
+  matchId      String
+  seq          BigInt
+  cycle        Int
+  innings      Int      // 1 | 2
+  over         Int      // 1-based
+  ballInOver   Int
+  batter       String
+  nonStriker   String
+  bowler       String
+  runsBat      Int      @default(0)
+  extras       Int      @default(0)
+  extraType    String?  // wide | noball | bye | legbye
+  isLegal      Boolean  @default(true)
+  wicketType   String?
+  wicketPlayer String?
+  fielder      String?
+  totalRuns    Int      // match total after this ball
+  totalWickets Int
+  legalBalls   Int      // legal balls in current innings after this ball
+  target       Int?
+  commentary   String?
+  createdAt    DateTime @default(now())
+
+  match        Match    @relation(fields: [matchId], references: [id])
+
+  @@unique([matchId, seq])
+  @@index([matchId, seq])
+  @@index([matchId, cycle, innings])
+}
+
+model Prediction {
+  id         String   @id @default(uuid())
+  userId     String
+  matchId    String
+  cycle      Int
+  innings    Int
+  over       Int
+  bucket     String   // 0-5 | 6-10 | 11+
+  points     Int      @default(0)
+  correct    Boolean  @default(false)
+  scored     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  match      Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, matchId, cycle, innings, over])
+  @@index([matchId, cycle])
+}
+
+model ChatMessage {
+  id        BigInt   @id @default(autoincrement())
+  matchId   String
+  userId    String
+  name      String
+  text      String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@index([matchId, id])
+}
+
+model CommentaryCache {
+  id         String   @id @default(uuid())
+  hash       String   @unique
+  commentary String
+  createdAt  DateTime @default(now())
+}
+
+model InningsSummary {
+  id         String   @id @default(uuid())
+  matchId    String
+  cycle      Int
+  innings    Int
+  highlights Json
+  createdAt  DateTime @default(now())
+
+  @@unique([matchId, cycle, innings])
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model LlmCall {
+  id        BigInt   @id @default(autoincrement())
+  provider  String
+  model     String
+  purpose   String   // commentary | ask | moderate | summary
+  tokens    Int      @default(0)
+  ok        Boolean
+  latencyMs Int
+  createdAt DateTime @default(now())
+}
