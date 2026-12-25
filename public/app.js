@@ -103,6 +103,13 @@ function onBall(b) {
   state.lastSeq = Math.max(state.lastSeq, b.seq);
   localStorage.setItem('kb_seq', String(state.lastSeq));
 
+  // new match looping: first ball of a fresh game clears the old feed
+  if (b.innings === 1 && b.over === 0 && b.ball_in_over === 1 && state.lastBallSeq && b.seq - state.lastBallSeq > 5) {
+    $('#feed').innerHTML = '';
+    state.overBalls = []; state.currentOverKey = null;
+  }
+  state.lastBallSeq = b.seq;
+
   const feed = $('#feed');
   const empty = $('#feedEmpty');
   if (empty) empty.hidden = true;
@@ -181,6 +188,7 @@ function onScoreboard(sb) {
   }
   // innings summary card
   const card = $('#inningsCard');
+  if (sb.status === 'live') card.hidden = true;
   if (sb.status === 'finished' && sb.inningsEnds && sb.inningsEnds.length) {
     card.hidden = false;
     card.innerHTML = '<h3>Full time</h3><ul>' + sb.inningsEnds.map(e =>
@@ -317,6 +325,7 @@ function toast(msg) {
       state.overBalls.push(b);
     }
     renderOverStrip();
+    state.lastBallSeq = state.lastSeq;
     localStorage.setItem('kb_seq', String(state.lastSeq));
     loadLeaderboard();
   } catch (err) {

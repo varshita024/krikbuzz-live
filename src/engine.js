@@ -228,6 +228,15 @@ class MatchEngine {
     }
   }
 
+  // Wipe the match and start a fresh game on the same id (demo loops forever).
+  reset() {
+    db.prepare('DELETE FROM balls WHERE match_id=?').run(this.matchId);
+    db.prepare('DELETE FROM predictions WHERE match_id=?').run(this.matchId);
+    db.prepare(`UPDATE matches SET status='live', target=NULL WHERE id=?`).run(this.matchId);
+    this.state = this.loadState();
+    this.finishedAt = null;
+  }
+
   rollOutcome() {
     const r = Math.random() * 100;
     if (r < 7) return 'wicket';

@@ -67,6 +67,16 @@ async function tick() {
   try {
     for (const eng of engines.values()) {
       eng.maybeResume();
+      // finished match? celebrate for a bit, then reset and loop forever
+      if (eng.state.status === 'finished') {
+        if (!eng.finishedAt) eng.finishedAt = Date.now();
+        if (Date.now() - eng.finishedAt > 20000) {
+          eng.reset();
+          hub.broadcast(eng.matchId, { type: 'scoreboard', scoreboard: eng.scoreboard() });
+          hub.broadcast(eng.matchId, { type: 'leaderboard', leaderboard: require('./src/routes').leaderboard(eng.matchId) });
+        }
+        continue;
+      }
       const ball = await eng.nextBall();
       if (ball) hub.broadcast(eng.matchId, { type: 'scoreboard', scoreboard: eng.scoreboard() });
     }
