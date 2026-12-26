@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useStore } from '../store';
 import { api, ApiError } from '../lib/api';
 import type { User } from '@krikbuzz/shared';
-import { X } from 'lucide-react';
+import { X, Eye, EyeOff } from 'lucide-react';
 
 function logout() {
   localStorage.removeItem('kb_token'); localStorage.removeItem('kb_user');
@@ -18,8 +18,9 @@ export function AuthModal() {
   const [password, setPassword] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showPw, setShowPw] = useState(false);
 
-  useEffect(() => { if (open) { setErr(''); setPassword(''); } }, [open, mode]);
+  useEffect(() => { if (open) { setErr(''); setPassword(''); setShowPw(false); } }, [open, mode]);
 
   if (!open) return null;
 
@@ -60,8 +61,20 @@ export function AuthModal() {
           )}
           <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email" required
             className="w-full rounded-xl bg-white/5 border border-white/10 px-3 py-2.5 text-sm outline-none focus:border-[#FFB000]/60" />
-          <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Password (min 6)" required minLength={6}
-            className="w-full rounded-xl bg-white/5 border border-white/10 px-3 py-2.5 text-sm outline-none focus:border-[#FFB000]/60" />
+          <div className="relative">
+            <input type={showPw ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="Password (min 6 characters)" required minLength={6}
+              className="w-full rounded-xl bg-white/5 border border-white/10 px-3 py-2.5 pr-11 text-sm outline-none focus:border-[#FFB000]/60" />
+            <button type="button" onClick={() => setShowPw(v => !v)} aria-label={showPw ? 'Hide password' : 'Show password'}
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-[#8b93b8] hover:text-white">
+              {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
+          {mode === 'signup' && password.length > 0 && (
+            <ul className="text-[11px] space-y-0.5 -mt-1" aria-label="Password requirements">
+              <li className={password.length >= 6 ? 'text-[#0F7A4F]' : 'text-[#8b93b8]'}>{password.length >= 6 ? '✓' : '○'} At least 6 characters</li>
+              <li className={/[A-Za-z]/.test(password) && /\d/.test(password) ? 'text-[#0F7A4F]' : 'text-[#8b93b8]'}>{/[A-Za-z]/.test(password) && /\d/.test(password) ? '✓' : '○'} Recommended: mix of letters and numbers</li>
+            </ul>
+          )}
           {err && <p className="text-xs text-[#fda4af]" role="alert">{err}</p>}
           <button type="submit" disabled={busy}
             className="w-full rounded-xl bg-[#17205C] border border-[#FFB000]/50 text-[#FFB000] font-bold py-2.5 text-sm disabled:opacity-40">
