@@ -62,7 +62,7 @@ export default function App() {
     <div className="min-h-screen pb-24 md:pb-8">
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0E1330]/85 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
-          <a href="#/live" className="font-display text-xl font-extrabold tracking-wide">Krikbuzz <span className="text-[#FFB000]">Live</span></a>
+          <a href="#/live" className="font-display text-2xl font-extrabold tracking-wide">Krik<span className="bg-gradient-to-r from-[#FFB000] to-[#FF8A00] bg-clip-text text-transparent">buzz</span> <span className="text-[#FFB000]">Live</span></a>
           <div className="flex items-center gap-3">
             <ConnPill />
             <PushOptIn />
@@ -88,7 +88,7 @@ export default function App() {
       <nav className="hidden md:flex justify-center gap-2 mt-6" aria-label="Sections">
         {TABS.map(t => (
           <a key={t} href={`#/${t}`}
-            className={`rounded-xl px-4 py-2 text-sm font-semibold border ${tab === t ? 'bg-[#17205C] border-[#FFB000]/50 text-[#FFB000]' : 'border-white/10 text-[#8b93b8] hover:text-white'}`}
+            className={`nav-pill rounded-xl px-5 py-2.5 text-sm font-bold border ${tab === t ? 'active-nav border-[#FFB000]/55' : 'border-white/10 text-[#8b93b8]'}`}
             aria-current={tab === t ? 'page' : undefined}>
             {TAB_LABEL[t]}
           </a>

@@ -15,6 +15,9 @@ function tokLabel(b: Ball): string {
   if (!b.isLegal) return b.extraType === 'wide' ? 'wd' : 'nb';
   return b.runsBat === 0 ? '·' : String(b.runsBat);
 }
+function initials(name: string): string {
+  return name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+}
 
 export function Scoreboard() {
   const sb = useStore(s => s.scoreboard);
@@ -27,7 +30,7 @@ export function Scoreboard() {
     return cur.slice().reverse().slice(-6);
   }, [balls, sb]);
 
-  if (!sb) return <div className="card p-6 skel h-40" aria-label="Loading scoreboard" />;
+  if (!sb) return <div className="card p-6 skel h-44" aria-label="Loading scoreboard" />;
 
   const statusLabel = sb.status === 'live' ? 'LIVE' : sb.status === 'innings_break' ? 'INNINGS BREAK' : 'FULL TIME';
   const situation = sb.need != null && sb.target != null
@@ -35,45 +38,64 @@ export function Scoreboard() {
     : sb.status === 'finished' ? 'Match complete' : '';
 
   return (
-    <section className="card relative overflow-hidden p-4 sm:p-6" aria-label="Scoreboard">
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div>
-          <div className="text-[11px] uppercase tracking-widest text-[#8b93b8] font-semibold">
-            {sb.battingTeam} vs {sb.bowlingTeam} · Cycle {sb.cycle}
-          </div>
-          <div className="flex items-baseline gap-2 mt-1">
-            <FlapNumber value={sb.score} className="text-[44px] sm:text-[56px] leading-none" />
-            <span className="font-display text-2xl text-[#C81E3A] font-bold">/{sb.wickets}</span>
-            <span className="text-[#8b93b8] font-semibold text-sm mt-1">({sb.overs})</span>
+    <section className="scoreboard-hero card relative overflow-hidden p-4 sm:p-6" aria-label="Scoreboard">
+      {/* team header */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="team-badge" aria-hidden="true">{initials(sb.battingTeam)}</div>
+          <div className="min-w-0">
+            <div className="text-[10px] uppercase tracking-[0.18em] text-[#9db4ff] font-bold">Batting · Inn {sb.currentInnings}</div>
+            <div className="font-display text-lg sm:text-xl font-extrabold tracking-wide truncate">{sb.battingTeam}</div>
           </div>
         </div>
-        <div className="text-right space-y-1">
-          <div className="pill live"><span className="dot" />{statusLabel}</div>
-          <div className="text-xs text-[#8b93b8] tnum">RR {sb.runRate.toFixed(2)}{sb.requiredRate != null ? ` · Req ${sb.requiredRate === Infinity ? '∞' : sb.requiredRate.toFixed(2)}` : ''}</div>
-          {situation && <div className="text-xs font-bold text-[#FFB000]">{situation}</div>}
+        <span className="vs-chip flex-none">VS</span>
+        <div className="flex items-center gap-3 min-w-0 flex-row-reverse text-right">
+          <div className="team-badge alt" aria-hidden="true">{initials(sb.bowlingTeam)}</div>
+          <div className="min-w-0">
+            <div className="text-[10px] uppercase tracking-[0.18em] text-[#9db4ff] font-bold">Bowling</div>
+            <div className="font-display text-lg sm:text-xl font-extrabold tracking-wide truncate">{sb.bowlingTeam}</div>
+          </div>
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
-        <div className="rounded-lg bg-white/5 px-3 py-2">
-          <div className="text-[10px] uppercase tracking-wider text-[#8b93b8]">Batting</div>
-          <div className="font-semibold truncate">{sb.striker} <span className="text-[#8b93b8] font-normal">· {sb.nonStriker}</span></div>
+      {/* score line */}
+      <div className="flex items-end justify-between gap-3 flex-wrap mt-4">
+        <div className="flex items-baseline gap-2">
+          <FlapNumber value={sb.score} className="text-[52px] sm:text-[68px] leading-none" />
+          <span className="font-display text-3xl sm:text-4xl text-[#ff5d75] font-bold">/{sb.wickets}</span>
+          <span className="text-[#9db4ff] font-bold text-base sm:text-lg mt-2 tnum">({sb.overs})</span>
         </div>
-        <div className="rounded-lg bg-white/5 px-3 py-2">
-          <div className="text-[10px] uppercase tracking-wider text-[#8b93b8]">Bowling</div>
-          <div className="font-semibold truncate">{sb.bowler || '—'}</div>
+        <div className="text-right space-y-1.5 pb-1">
+          <div className={`pill ${sb.status === 'live' ? 'live' : 'reconnecting'}`} style={{ fontSize: 12, padding: '6px 14px' }}>
+            <span className="dot" />{statusLabel}
+          </div>
+          <div className="text-xs text-[#9db4ff] tnum font-semibold">RR {sb.runRate.toFixed(2)}{sb.requiredRate != null ? ` · Req ${sb.requiredRate === Infinity ? '∞' : sb.requiredRate.toFixed(2)}` : ''}</div>
+          {situation && <div className="text-sm font-extrabold text-[#FFB000] drop-shadow-[0_0_8px_rgba(255,176,0,.5)]">{situation}</div>}
         </div>
-        <div className="rounded-lg bg-white/5 px-3 py-2">
-          <div className="text-[10px] uppercase tracking-wider text-[#8b93b8]">This over</div>
-          <div className="flex gap-1 mt-1">{overBalls.map(b => <span key={b.seq} className={`tok ${tokClass(b)}`}>{tokLabel(b)}</span>)}{overBalls.length === 0 && <span className="text-[#8b93b8] text-xs">yet to begin</span>}</div>
+      </div>
+
+      {/* players + this over */}
+      <div className="mt-4 grid grid-cols-3 gap-2 text-sm">
+        <div className="rounded-xl bg-white/5 border border-white/10 px-3 py-2.5">
+          <div className="text-[10px] uppercase tracking-wider text-[#9db4ff] font-bold">Batting</div>
+          <div className="font-semibold truncate mt-0.5">{sb.striker} <span className="text-[#9db4ff] font-normal">· {sb.nonStriker}</span></div>
+        </div>
+        <div className="rounded-xl bg-white/5 border border-white/10 px-3 py-2.5">
+          <div className="text-[10px] uppercase tracking-wider text-[#9db4ff] font-bold">Bowling</div>
+          <div className="font-semibold truncate mt-0.5">{sb.bowler || '—'}</div>
+        </div>
+        <div className="rounded-xl bg-white/5 border border-white/10 px-3 py-2.5">
+          <div className="text-[10px] uppercase tracking-wider text-[#9db4ff] font-bold">This over</div>
+          <div className="flex gap-1.5 mt-1.5 flex-wrap">{overBalls.map(b => <span key={b.seq} className={`tok ${tokClass(b)}`}>{tokLabel(b)}</span>)}{overBalls.length === 0 && <span className="text-[#9db4ff] text-xs self-center">yet to begin</span>}</div>
         </div>
       </div>
 
       {sb.inningsEnds.length > 0 && (
-        <div className="mt-3 text-xs text-[#8b93b8] space-y-0.5">
-          {sb.inningsEnds.map(e => <div key={e.innings}>Inn {e.innings}: {e.score}/{e.wickets} ({e.overs})</div>)}
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#9db4ff] font-semibold">
+          {sb.inningsEnds.map(e => <div key={e.innings}>Inn {e.innings}: <span className="text-white">{e.score}/{e.wickets}</span> ({e.overs})</div>)}
         </div>
       )}
+      <div className="text-[10px] text-[#9db4ff]/70 mt-3 tracking-wide">Cycle {sb.cycle} · {sb.battingTeam} vs {sb.bowlingTeam}</div>
     </section>
   );
 }

@@ -20,10 +20,11 @@ function ballText(b: Ball): string {
   return b.runsBat === 0 ? '·' : String(b.runsBat);
 }
 
+const ACCENT: Record<string, string> = { wkt: '#C81E3A', six: '#FFB000', four: '#FFB000', extra: '#8b93b8' };
 const FeedItem = memo(function FeedItem({ b, cmt }: { b: Ball; cmt?: string }) {
   const tone = ballTone(b);
   return (
-    <li className="card feed-item p-3 flex gap-3 items-start">
+    <li className="card feed-item p-3 flex gap-3 items-start" style={{ borderLeftColor: ACCENT[tone] ?? 'transparent' }}>
       <div className={`w-9 h-9 rounded-xl flex flex-col items-center justify-center font-display font-extrabold text-sm flex-none ${
         tone === 'wkt' ? 'bg-[#C81E3A]/30 text-white' :
         tone === 'six' ? 'bg-[#FFB000]/20 text-[#FFB000]' :
@@ -53,7 +54,7 @@ export function BallFeed() {
   return (
     <section aria-label="Ball-by-ball feed">
       <div className="flex items-center justify-between mb-2">
-        <h2 className="font-display text-lg font-bold tracking-wide">Ball by ball</h2>
+        <h2 className="font-display text-lg font-bold tracking-wide sec-title">Ball by ball</h2>
         {newCount > 0 && (
           <button className="new-balls-pill" onClick={() => { window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); clearNew(); }}>
             {newCount} new ball{newCount > 1 ? 's' : ''} ↓
@@ -156,14 +157,14 @@ export function PredictPanel() {
   return (
     <section className="space-y-3" aria-label="Predictions">
       <div className="card p-4">
-        <h2 className="font-display text-lg font-bold">Predict the next over</h2>
+        <h2 className="font-display text-lg font-bold sec-title">Predict the next over</h2>
         {open ? (
           <>
             <p className="text-sm text-[#8b93b8] mt-1">Over {open.over} · Innings {open.innings} — locks when its first ball is bowled.</p>
             <div className="grid grid-cols-3 gap-2 mt-3">
               {(['0-5', '6-10', '11+'] as const).map(b => (
                 <button key={b} onClick={() => predict(b)}
-                  className={`rounded-xl border p-4 text-center transition ${sel === b ? 'border-[#FFB000] bg-[#FFB000]/15' : 'border-white/10 bg-white/5 hover:border-[#FFB000]/50'}`}>
+                  className={`card-lift rounded-xl border p-4 text-center transition ${sel === b ? 'border-[#FFB000] bg-gradient-to-b from-[#FFB000]/20 to-[#FFB000]/5 shadow-[0_0_20px_-6px_rgba(255,176,0,.6)]' : 'border-white/10 bg-white/5 hover:border-[#FFB000]/50'}`}>
                   <div className="font-display text-2xl font-extrabold">{b}</div>
                   <div className="text-[10px] uppercase tracking-wider text-[#8b93b8]">{b === '0-5' ? 'dot-heavy' : b === '6-10' ? 'steady' : 'blitz'}</div>
                 </button>
@@ -233,6 +234,7 @@ export function ChatPanel() {
 
   return (
     <section className="flex flex-col" aria-label="Fan chat">
+      <h2 className="font-display text-lg font-bold tracking-wide sec-title mb-2">Fan chat</h2>
       <div ref={logRef} className="card flex-1 min-h-[40vh] max-h-[55vh] overflow-y-auto p-3 space-y-2" aria-live="polite">
         {chat.length === 0 && <p className="text-sm text-[#8b93b8] text-center py-8">No messages yet — say cheer! 🎉</p>}
         {chat.map(m => (
@@ -252,8 +254,7 @@ export function ChatPanel() {
         <input value={text} onChange={e => setText(e.target.value)} maxLength={280}
           placeholder="Cheer for your team…" aria-label="Chat message"
           className="flex-1 rounded-xl bg-white/5 border border-white/10 px-3 py-2.5 text-sm outline-none focus:border-[#FFB000]/60" />
-        <button type="submit" disabled={cooldown > 0}
-          className="rounded-xl bg-[#17205C] border border-[#FFB000]/40 text-[#FFB000] font-bold px-4 text-sm disabled:opacity-40">
+        <button type="submit" disabled={cooldown > 0} className="btn-accent rounded-xl px-4 text-sm">
           {cooldown > 0 ? cooldown : 'Send'}
         </button>
       </form>
@@ -299,7 +300,7 @@ export function AskPanel() {
 
   return (
     <section className="card p-4" aria-label="Ask the match">
-      <h2 className="font-display text-lg font-bold flex items-center gap-2"><HelpCircle size={18} className="text-[#8b93b8]" /> Ask the match</h2>
+      <h2 className="font-display text-lg font-bold flex items-center gap-2 sec-title"><HelpCircle size={18} className="text-[#8b93b8]" /> Ask the match</h2>
       <p className="text-xs text-[#8b93b8] mt-1">Answers come only from live match data.</p>
       <div className="flex flex-wrap gap-2 mt-3">
         {['Who is the top scorer?', 'What is the current score?', 'What is the run rate?', 'How many boundaries?'].map(s => (
@@ -310,7 +311,7 @@ export function AskPanel() {
         {items.map((it, i) => (
           <div key={i} className="space-y-1">
             <div className="text-sm font-semibold text-right text-[#8b93b8]">{it.q}</div>
-            <div className="text-sm bg-white/5 border border-white/10 rounded-xl rounded-tr-sm px-3 py-2">{it.a}</div>
+            <div className="text-sm bg-white/5 border border-white/10 rounded-2xl rounded-tr-sm px-3.5 py-2.5">{it.a}</div>
           </div>
         ))}
       </div>
@@ -322,7 +323,7 @@ export function AskPanel() {
           <button type="button" onClick={() => recognitionRef.current?.start()}
             className="rounded-xl border border-white/10 px-3 text-lg" aria-label="Voice input" title="Speak">🎤</button>
         )}
-        <button type="submit" disabled={busy} className="rounded-xl bg-[#17205C] border border-[#FFB000]/40 text-[#FFB000] font-bold px-4 text-sm disabled:opacity-40">
+        <button type="submit" disabled={busy} className="btn-accent rounded-xl px-4 text-sm">
           Ask
         </button>
       </form>
