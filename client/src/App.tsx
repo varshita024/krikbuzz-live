@@ -1,14 +1,22 @@
 import { useEffect } from 'react';
-import { useStore } from './store';
+import { useStore, type Tab } from './store';
 import { useMatchSocket } from './hooks/useMatchSocket';
 import { Scoreboard } from './components/Scoreboard';
 import { BallFeed, ScorecardPanel, PredictPanel, ChatPanel, AskPanel, TabBar } from './components/Panels';
 import { AuthModal, UserChip } from './components/Auth';
-import { PushOptIn } from './components/PushOptIn';
 import { ChartsRow } from './components/Charts';
+import { PushOptIn } from './components/PushOptIn';
 import { useQuery } from '@tanstack/react-query';
 import { api } from './lib/api';
 import type { ChatMessage, LeaderboardRow } from '@krikbuzz/shared';
+
+const TABS: Tab[] = ['live', 'scorecard', 'predict', 'chat', 'ask'];
+const TAB_LABEL: Record<Tab, string> = { live: 'Live', scorecard: 'Scorecard', predict: 'Predict', chat: 'Chat', ask: 'Ask' };
+
+function tabFromHash(): Tab {
+  const h = location.hash.replace('#/', '').replace('#', '');
+  return (TABS as string[]).includes(h) ? (h as Tab) : 'live';
+}
 
 function ConnPill() {
   const conn = useStore(s => s.conn);
@@ -24,6 +32,20 @@ function ConnPill() {
 export default function App() {
   useMatchSocket();
   const tab = useStore(s => s.tab);
+  const set = useStore(s => s.set);
+
+  // hash routing: #/live #/scorecard #/predict #/chat #/ask
+  useEffect(() => {
+    const sync = () => set({ tab: tabFromHash() });
+    sync();
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, [set]);
+  useEffect(() => {
+    const h = `#/${tab}`;
+    if (location.hash !== h) history.replaceState(null, '', h);
+    document.title = `Krikbuzz Live — ${TAB_LABEL[tab]}`;
+  }, [tab]);
 
   // initial REST hydration: scoreboard, leaderboard, recent chat
   const { data: matches } = useQuery({ queryKey: ['matches'], queryFn: () => api<any>('/matches'), refetchInterval: 30000 });
@@ -40,9 +62,7 @@ export default function App() {
     <div className="min-h-screen pb-24 md:pb-8">
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0E1330]/85 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="font-display text-xl font-extrabold tracking-wide">Krikbuzz <span className="text-[#FFB000]">Live</span></span>
-          </div>
+          <a href="#/live" className="font-display text-xl font-extrabold tracking-wide">Krikbuzz <span className="text-[#FFB000]">Live</span></a>
           <div className="flex items-center gap-3">
             <ConnPill />
             <PushOptIn />
@@ -53,23 +73,9 @@ export default function App() {
 
       <main className="max-w-6xl mx-auto px-4 mt-4">
         <Scoreboard />
-        <ChartsRow />
+        {tab === 'live' && <ChartsRow />}
 
-        {/* desktop: scoreboard top; feed middle; predict+leaderboard left; chat+ask right */}
-        <div className="hidden md:grid md:grid-cols-12 gap-4 mt-4">
-          <div className="col-span-3"><PredictPanel /></div>
-          <div className="col-span-6 space-y-4">
-            <BallFeed />
-            <ScorecardPanel />
-          </div>
-          <div className="col-span-3 space-y-4">
-            <AskPanel />
-            <ChatPanel />
-          </div>
-        </div>
-
-        {/* mobile: single panel per tab */}
-        <div className="md:hidden mt-4">
+        <div className="mt-4 max-w-3xl mx-auto w-full">
           {tab === 'live' && <BallFeed />}
           {tab === 'scorecard' && <ScorecardPanel />}
           {tab === 'predict' && <PredictPanel />}
@@ -77,6 +83,17 @@ export default function App() {
           {tab === 'ask' && <AskPanel />}
         </div>
       </main>
+
+      {/* desktop top nav */}
+      <nav className="hidden md:flex justify-center gap-2 mt-6" aria-label="Sections">
+        {TABS.map(t => (
+          <a key={t} href={`#/${t}`}
+            className={`rounded-xl px-4 py-2 text-sm font-semibold border ${tab === t ? 'bg-[#17205C] border-[#FFB000]/50 text-[#FFB000]' : 'border-white/10 text-[#8b93b8] hover:text-white'}`}
+            aria-current={tab === t ? 'page' : undefined}>
+            {TAB_LABEL[t]}
+          </a>
+        ))}
+      </nav>
 
       <TabBar />
       <AuthModal />

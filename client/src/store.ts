@@ -27,6 +27,7 @@ interface MatchState {
 
   set: (p: Partial<MatchState>) => void;
   pushBall: (b: Ball) => void;
+  initBalls: (balls: Ball[]) => void; // hydrate feed with recent balls (ascending)
   setCommentary: (seq: number, text: string) => void;
   pushChat: (m: ChatMessage) => void;
   setLeaderboard: (l: LeaderboardRow[]) => void;
@@ -35,7 +36,9 @@ interface MatchState {
   clearNewBalls: () => void;
 }
 
-const MAX_BALLS = 300;
+const MAX_BALLS = 120;
+const LAST_SEQ_KEY = 'kb_lastSeq';
+const readLastSeq = () => Number(localStorage.getItem(LAST_SEQ_KEY) || 0) || 0;
 const MAX_CHAT = 200;
 
 export const useStore = create<MatchState>((set, get) => ({
@@ -45,7 +48,7 @@ export const useStore = create<MatchState>((set, get) => ({
   caughtUp: 0,
   scoreboard: null,
   balls: [],
-  lastSeq: 0,
+  lastSeq: readLastSeq(),
   newBallsCount: 0,
   leaderboard: [],
   chat: [],
@@ -62,12 +65,28 @@ export const useStore = create<MatchState>((set, get) => ({
     if (b.seq <= s.lastSeq) return; // ignore duplicates / old replay
     const atBottom = typeof document === 'undefined' ||
       window.scrollY + window.innerHeight >= document.body.scrollHeight - 250;
+    const seq = b.seq;
+    if (seq > get().lastSeq) localStorage.setItem(LAST_SEQ_KEY, String(seq));
     set({
-      lastSeq: b.seq,
+      lastSeq: seq,
       balls: [b, ...s.balls].slice(0, MAX_BALLS),
       newBallsCount: atBottom ? 0 : s.newBallsCount + 1,
       commentary: b.commentary ? { ...s.commentary, [b.seq]: b.commentary } : s.commentary,
     });
+  },
+
+  initBalls: (incoming) => {
+    if (!incoming.length) return;
+    const s = get();
+    // first load: take the whole tail as context; later: only seqs we haven't seen
+    const usable = s.balls.length ? incoming.filter(b => b.seq > s.lastSeq) : incoming;
+    const fresh = usable;
+    const commentary = { ...s.commentary };
+    for (const b of fresh) if (b.commentary) commentary[b.seq] = b.commentary;
+    const merged = [...fresh.slice().reverse(), ...s.balls].slice(0, MAX_BALLS);
+    const lastSeq = Math.max(s.lastSeq, ...incoming.map(b => b.seq));
+    localStorage.setItem(LAST_SEQ_KEY, String(lastSeq));
+    set({ balls: merged, lastSeq, commentary });
   },
 
   setCommentary: (seq, text) => set(s => ({ commentary: { ...s.commentary, [seq]: text } })),

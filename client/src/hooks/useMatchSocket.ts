@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useStore } from '../store';
-import type { WsServerMessage } from '@krikbuzz/shared';
+import { api } from '../lib/api';
+import type { WsServerMessage, Ball } from '@krikbuzz/shared';
 
 const BACKOFF_BASE = 800;
 const BACKOFF_MAX = 15000;
@@ -54,7 +55,15 @@ export function useMatchSocket() {
       ws.onerror = () => { try { ws.close(); } catch { /* */ } };
     };
 
-    connect();
+    // Hydrate the feed with the latest ~60 balls first, THEN go live —
+    // avoids replaying the entire match history on every page load.
+    void (async () => {
+      try {
+        const r = await api<{ balls: Ball[] }>('/matches/demo/balls?tail=60');
+        if (!disposed && r.balls?.length) useStore.getState().initBalls(r.balls);
+      } catch { /* feed stays empty until live balls arrive */ }
+      connect();
+    })();
 
     const reconnect = () => {
       if (wsRef.current && wsRef.current.readyState !== WebSocket.CLOSED) {

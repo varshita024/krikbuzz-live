@@ -108,11 +108,18 @@ export function apiRouter(hub: Hub): Router {
   r.get('/matches/:id/balls', async (req, res, next) => {
     try {
       const since = Math.max(0, parseInt(String(req.query.since ?? '0'), 10) || 0);
-      const rows = await prisma.ball.findMany({
-        where: { matchId: req.params.id, seq: { gt: BigInt(since) } },
-        orderBy: { seq: 'asc' },
-        take: 2000,
-      });
+      const tail = Math.min(500, Math.max(0, parseInt(String(req.query.tail ?? '0'), 10) || 0));
+      const rows = tail > 0
+        ? (await prisma.ball.findMany({
+            where: { matchId: req.params.id, seq: { gt: BigInt(since) } },
+            orderBy: { seq: 'desc' },
+            take: tail,
+          })).reverse()
+        : await prisma.ball.findMany({
+            where: { matchId: req.params.id, seq: { gt: BigInt(since) } },
+            orderBy: { seq: 'asc' },
+            take: 2000,
+          });
       res.json({ balls: rows.map(b => runtime.ballToWire(b as never)) });
     } catch (e) { next(e); }
   });
