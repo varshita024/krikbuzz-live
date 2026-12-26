@@ -70,7 +70,7 @@ export function PushOptIn() {
     <button
       onClick={state === 'on' ? disable : enable}
       disabled={state === 'busy'}
-      className="p-2 rounded-full text-[#FFB000] hover:bg-white/10 transition-colors"
+      className="p-2 rounded-full t-gold hover:bg-white/10 transition-colors"
       aria-label={state === 'on' ? 'Wicket alerts on — tap to turn off' : 'Get wicket alerts'}
       title={state === 'on' ? 'Wicket alerts on' : 'Get wicket alerts'}
     >

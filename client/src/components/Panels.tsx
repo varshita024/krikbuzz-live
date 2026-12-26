@@ -26,20 +26,20 @@ const FeedItem = memo(function FeedItem({ b, cmt }: { b: Ball; cmt?: string }) {
   return (
     <li className="card feed-item p-3 flex gap-3 items-start" style={{ borderLeftColor: ACCENT[tone] ?? 'transparent' }}>
       <div className={`w-9 h-9 rounded-xl flex flex-col items-center justify-center font-display font-extrabold text-sm flex-none ${
-        tone === 'wkt' ? 'bg-[#C81E3A]/30 text-white' :
-        tone === 'six' ? 'bg-[#FFB000]/20 text-[#FFB000]' :
-        tone === 'four' ? 'bg-[#FFB000]/10 text-[#FFB000]' :
-        tone === 'extra' ? 'bg-white/10 text-white' : 'bg-white/5 text-[#8b93b8]'}`}>
+        tone === 'wkt' ? 'bg-[#C81E3A]/80 text-white' :
+        tone === 'six' ? 'bg-[#FFB000]/20 t-gold' :
+        tone === 'four' ? 'bg-[#FFB000]/10 t-gold' :
+        tone === 'extra' ? 'bg-white/10 t-body' : 'bg-white/5 t-muted'}`}>
         <span>{ballText(b)}</span>
       </div>
       <div className="min-w-0 flex-1">
         <div className="text-sm font-semibold">
           {b.wicketPlayer ? `${b.wicketPlayer} out` : `${b.batter} ${b.runsBat > 0 ? `+${b.runsBat}` : ''}`}
-          <span className="text-[#8b93b8] font-normal text-xs ml-2">{b.bowler} · over {b.over}.{b.ballInOver}</span>
+          <span className="t-muted font-normal text-xs ml-2">{b.bowler} · over {b.over}.{b.ballInOver}</span>
         </div>
-        {cmt && <div className="text-xs text-[#aab2d5] italic mt-0.5 truncate">{cmt}</div>}
+        {cmt && <div className="text-xs t-soft italic mt-0.5 truncate">{cmt}</div>}
       </div>
-      <span className="text-[10px] text-[#8b93b8] tnum flex-none">{b.innings === 2 ? '2nd' : '1st'} inn</span>
+      <span className="text-[10px] t-muted tnum flex-none">{b.innings === 2 ? '2nd' : '1st'} inn</span>
     </li>
   );
 });
@@ -62,7 +62,7 @@ export function BallFeed() {
         )}
       </div>
       {balls.length === 0 ? (
-        <div className="card p-8 text-center text-[#8b93b8]">
+        <div className="card p-8 text-center t-muted">
           <div className="skel h-16 w-16 rounded-full mx-auto mb-3" />
           <p>Waiting for the first ball…</p>
         </div>
@@ -87,13 +87,13 @@ export function ScorecardPanel() {
     refetchInterval: 10000,
   });
   if (isLoading) return <div className="card p-6 space-y-3"><div className="skel h-6 w-40" /><div className="skel h-24" /><div className="skel h-24" /></div>;
-  if (isError || !data) return <div className="card p-6 text-center text-[#fda4af]">Failed to load scorecard. <button className="underline" onClick={() => refetch()}>Retry</button></div>;
+  if (isError || !data) return <div className="card p-6 text-center t-error">Failed to load scorecard. <button className="underline" onClick={() => refetch()}>Retry</button></div>;
   const card = (inn: any, label: string) => inn && (
     <div className="card p-4 mt-3">
       <h3 className="font-display font-bold">Innings {label}: {inn.runs}/{inn.wickets} ({inn.overs}) · RR {inn.runRate}</h3>
       <div className="overflow-x-auto mt-2">
         <table className="w-full text-sm tnum">
-          <thead><tr className="text-[#8b93b8] text-xs uppercase"><th className="text-left py-1">Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th></tr></thead>
+          <thead><tr className="t-muted text-xs uppercase"><th className="text-left py-1">Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th></tr></thead>
           <tbody>
             {inn.batting.map((p: any) => (
               <tr key={p.name} className="border-t border-white/5">
@@ -105,7 +105,7 @@ export function ScorecardPanel() {
       </div>
       <div className="overflow-x-auto mt-3">
         <table className="w-full text-sm tnum">
-          <thead><tr className="text-[#8b93b8] text-xs uppercase"><th className="text-left py-1">Bowler</th><th>O</th><th>R</th><th>W</th></tr></thead>
+          <thead><tr className="t-muted text-xs uppercase"><th className="text-left py-1">Bowler</th><th>O</th><th>R</th><th>W</th></tr></thead>
           <tbody>
             {inn.bowling.map((p: any) => (
               <tr key={p.name} className="border-t border-white/5">
@@ -116,7 +116,7 @@ export function ScorecardPanel() {
         </table>
       </div>
       {inn.fallOfWickets?.length > 0 && (
-        <div className="mt-3 text-xs text-[#8b93b8]">Fall of wickets: {inn.fallOfWickets.map((w: any) => `${w.player} (${w.runs}-${w.wickets})`).join(', ')}</div>
+        <div className="mt-3 text-xs t-muted">Fall of wickets: {inn.fallOfWickets.map((w: any) => `${w.player} (${w.runs}-${w.wickets})`).join(', ')}</div>
       )}
     </div>
   );
@@ -124,7 +124,7 @@ export function ScorecardPanel() {
     <section aria-label="Scorecard">
       {card(data.innings1, '1')}
       {card(data.innings2, '2')}
-      {data.target != null && <div className="card p-3 mt-3 text-sm text-[#FFB000] font-semibold">Target: {data.target}</div>}
+      {data.target != null && <div className="card p-3 mt-3 text-sm t-gold font-semibold">Target: {data.target}</div>}
     </section>
   );
 }
@@ -160,31 +160,31 @@ export function PredictPanel() {
         <h2 className="font-display text-lg font-bold sec-title">Predict the next over</h2>
         {open ? (
           <>
-            <p className="text-sm text-[#8b93b8] mt-1">Over {open.over} · Innings {open.innings} — locks when its first ball is bowled.</p>
+            <p className="text-sm t-muted mt-1">Over {open.over} · Innings {open.innings} — locks when its first ball is bowled.</p>
             <div className="grid grid-cols-3 gap-2 mt-3">
               {(['0-5', '6-10', '11+'] as const).map(b => (
                 <button key={b} onClick={() => predict(b)}
                   className={`card-lift rounded-xl border p-4 text-center transition ${sel === b ? 'border-[#FFB000] bg-gradient-to-b from-[#FFB000]/20 to-[#FFB000]/5 shadow-[0_0_20px_-6px_rgba(255,176,0,.6)]' : 'border-white/10 bg-white/5 hover:border-[#FFB000]/50'}`}>
                   <div className="font-display text-2xl font-extrabold">{b}</div>
-                  <div className="text-[10px] uppercase tracking-wider text-[#8b93b8]">{b === '0-5' ? 'dot-heavy' : b === '6-10' ? 'steady' : 'blitz'}</div>
+                  <div className="text-[10px] uppercase tracking-wider t-muted">{b === '0-5' ? 'dot-heavy' : b === '6-10' ? 'steady' : 'blitz'}</div>
                 </button>
               ))}
             </div>
-            {msg && <p className="text-xs mt-2 text-[#FFB000]" role="status">{msg}</p>}
+            {msg && <p className="text-xs mt-2 t-gold" role="status">{msg}</p>}
           </>
         ) : (
-          <p className="text-sm text-[#8b93b8] mt-2">{sb?.status === 'finished' ? 'Match finished — next game starting soon.' : 'No prediction window open.'}</p>
+          <p className="text-sm t-muted mt-2">{sb?.status === 'finished' ? 'Match finished — next game starting soon.' : 'No prediction window open.'}</p>
         )}
       </div>
       <div className="card p-4">
-        <h2 className="font-display text-lg font-bold flex items-center gap-2"><Trophy size={18} className="text-[#FFB000]" /> Leaderboard</h2>
-        {lb.length === 0 ? <p className="text-sm text-[#8b93b8] mt-2">No predictions yet — be the first!</p> : (
+        <h2 className="font-display text-lg font-bold flex items-center gap-2"><Trophy size={18} className="t-gold" /> Leaderboard</h2>
+        {lb.length === 0 ? <p className="text-sm t-muted mt-2">No predictions yet — be the first!</p> : (
           <ol className="mt-2 space-y-1">
             {lb.slice(0, 20).map((r, i) => (
               <li key={r.userId} className={`flex items-center gap-3 text-sm rounded-lg px-2 py-1.5 ${r.isYou ? 'bg-[#FFB000]/10 border border-[#FFB000]/30' : ''}`}>
-                <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-extrabold ${i === 0 ? 'bg-[#FFB000] text-black' : i === 1 ? 'bg-[#cbd5e1] text-black' : i === 2 ? 'bg-[#d97706] text-white' : 'bg-white/10 text-[#8b93b8]'}`}>{r.rank}</span>
+                <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-extrabold ${i === 0 ? 'bg-[#FFB000] text-black' : i === 1 ? 'bg-[#cbd5e1] text-black' : i === 2 ? 'bg-[#d97706] text-white' : 'bg-white/10 t-muted'}`}>{r.rank}</span>
                 <span className="flex-1 truncate">{r.name}{r.isYou ? ' (you)' : ''}</span>
-                <span className="text-[#FFB000] font-bold tnum">{r.points} pts</span>
+                <span className="t-gold font-bold tnum">{r.points} pts</span>
               </li>
             ))}
           </ol>
@@ -236,20 +236,20 @@ export function ChatPanel() {
     <section className="flex flex-col" aria-label="Fan chat">
       <h2 className="font-display text-lg font-bold tracking-wide sec-title mb-2">Fan chat</h2>
       <div ref={logRef} className="card flex-1 min-h-[40vh] max-h-[55vh] overflow-y-auto p-3 space-y-2" aria-live="polite">
-        {chat.length === 0 && <p className="text-sm text-[#8b93b8] text-center py-8">No messages yet — say cheer! 🎉</p>}
+        {chat.length === 0 && <p className="text-sm t-muted text-center py-8">No messages yet — say cheer! 🎉</p>}
         {chat.map(m => (
           <div key={m.id} className="flex gap-2 items-start">
             <div className="w-7 h-7 rounded-lg bg-[#17205C] border border-white/10 flex items-center justify-center text-xs font-bold flex-none">
               {(m.name || '?')[0].toUpperCase()}
             </div>
             <div className="text-sm">
-              <span className="font-semibold text-[#FFB000]">{m.name}</span>{' '}
-              <span className="text-[#dfe3f5]">{m.text}</span>
+              <span className="font-semibold t-gold">{m.name}</span>{' '}
+              <span className="t-soft">{m.text}</span>
             </div>
           </div>
         ))}
       </div>
-      {err && <p className="text-xs text-[#fda4af] mt-2" role="alert">{err}{cooldown > 0 ? ` (${cooldown}s)` : ''}</p>}
+      {err && <p className="text-xs t-error mt-2" role="alert">{err}{cooldown > 0 ? ` (${cooldown}s)` : ''}</p>}
       <form onSubmit={send} className="flex gap-2 mt-2">
         <input value={text} onChange={e => setText(e.target.value)} maxLength={280}
           placeholder="Cheer for your team…" aria-label="Chat message"
@@ -300,8 +300,8 @@ export function AskPanel() {
 
   return (
     <section className="card p-4" aria-label="Ask the match">
-      <h2 className="font-display text-lg font-bold flex items-center gap-2 sec-title"><HelpCircle size={18} className="text-[#8b93b8]" /> Ask the match</h2>
-      <p className="text-xs text-[#8b93b8] mt-1">Answers come only from live match data.</p>
+      <h2 className="font-display text-lg font-bold flex items-center gap-2 sec-title"><HelpCircle size={18} className="t-muted" /> Ask the match</h2>
+      <p className="text-xs t-muted mt-1">Answers come only from live match data.</p>
       <div className="flex flex-wrap gap-2 mt-3">
         {['Who is the top scorer?', 'What is the current score?', 'What is the run rate?', 'How many boundaries?'].map(s => (
           <button key={s} onClick={() => setQ(s)} className="text-xs rounded-full border border-white/10 bg-white/5 px-3 py-1.5 hover:border-[#FFB000]/50">{s}</button>
@@ -310,7 +310,7 @@ export function AskPanel() {
       <div className="mt-3 space-y-2 max-h-[40vh] overflow-y-auto">
         {items.map((it, i) => (
           <div key={i} className="space-y-1">
-            <div className="text-sm font-semibold text-right text-[#8b93b8]">{it.q}</div>
+            <div className="text-sm font-semibold text-right t-muted">{it.q}</div>
             <div className="text-sm bg-white/5 border border-white/10 rounded-2xl rounded-tr-sm px-3.5 py-2.5">{it.a}</div>
           </div>
         ))}
@@ -360,7 +360,7 @@ export function DesktopTabs() {
       {TABS.map(t => (
         <button key={t.id} role="tab" aria-selected={tab === t.id}
           onClick={() => set({ tab: t.id })}
-          className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold border ${tab === t.id ? 'bg-[#17205C] border-[#FFB000]/50 text-[#FFB000]' : 'border-white/10 text-[#8b93b8] hover:text-white'}`}>
+          className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold border ${tab === t.id ? 'bg-[#17205C] border-[#FFB000]/50 t-gold' : 'border-white/10 t-muted hover:border-[#FFB000]/50'}`}>
           <t.icon size={16} />{t.label}
         </button>
       ))}

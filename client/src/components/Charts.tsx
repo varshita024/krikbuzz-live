@@ -24,11 +24,11 @@ export function RunRateWorm({ balls }: { balls: Ball[] }) {
   const path = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${(i / (pts.length - 1)) * W},${H - (p / max) * (H - 4) - 2}`).join(' ');
   return (
     <div className="card p-3 mt-3" aria-label="Run rate chart">
-      <div className="text-[10px] uppercase tracking-wider text-[#8b93b8] font-semibold mb-1">Run rate</div>
+      <div className="text-[10px] uppercase tracking-wider t-muted font-semibold mb-1">Run rate</div>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-9" preserveAspectRatio="none" role="img" aria-label={`Run rate now ${sb.runRate.toFixed(2)}`}>
         <path d={path} fill="none" stroke="#FFB000" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
       </svg>
-      <div className="text-right text-xs text-[#FFB000] font-bold tnum">{sb.runRate.toFixed(2)}</div>
+      <div className="text-right text-xs t-gold font-bold tnum">{sb.runRate.toFixed(2)}</div>
     </div>
   );
 }
@@ -57,14 +57,14 @@ export function OverBars({ balls }: { balls: Ball[] }) {
   const max = Math.max(...overs.map(o => o[1]), 16);
   return (
     <div className="card p-3 mt-3" aria-label="Runs per over">
-      <div className="text-[10px] uppercase tracking-wider text-[#8b93b8] font-semibold mb-2">Runs per over</div>
+      <div className="text-[10px] uppercase tracking-wider t-muted font-semibold mb-2">Runs per over</div>
       <div className="flex items-end gap-1 h-16">
         {overs.map(([o, r]) => (
           <div key={o} className="flex-1 flex flex-col items-center gap-0.5" title={`Over ${o}: ${r} runs`}>
             <div className="w-full rounded-t bg-[#17205C] relative overflow-hidden" style={{ height: `${Math.max(6, (r / max) * 56)}px` }}>
               <div className="absolute bottom-0 w-full bg-[#FFB000]" style={{ height: `${(r / max) * 100}%` }} />
             </div>
-            <span className="text-[9px] text-[#8b93b8] tnum">{o}</span>
+            <span className="text-[9px] t-muted tnum">{o}</span>
           </div>
         ))}
       </div>

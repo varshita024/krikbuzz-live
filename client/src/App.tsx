@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useStore, type Tab } from './store';
 import { useMatchSocket } from './hooks/useMatchSocket';
 import { Scoreboard } from './components/Scoreboard';
-import { BallFeed, ScorecardPanel, PredictPanel, ChatPanel, AskPanel, TabBar } from './components/Panels';
+import { BallFeed, ScorecardPanel, PredictPanel, ChatPanel, AskPanel } from './components/Panels';
 import { AuthModal, UserChip } from './components/Auth';
 import { PushOptIn } from './components/PushOptIn';
 import { ChartsRow } from './components/Charts';
@@ -12,12 +12,23 @@ import { Moon, Sun } from 'lucide-react';
 import type { ChatMessage, LeaderboardRow } from '@krikbuzz/shared';
 
 const TABS: Tab[] = ['live', 'scorecard', 'predict', 'chat', 'ask'];
-const TAB_LABEL: Record<Tab, string> = { live: 'Commentary', scorecard: 'Scorecard', predict: 'Match Info', chat: 'Fan Chat', ask: 'Ask' };
+const TAB_LABEL: Record<Tab, string> = { live: 'Commentary', scorecard: 'Scorecard', predict: 'Predict', chat: 'Fan Chat', ask: 'Ask' };
 const NAV_LINKS = ['Match Centre', 'Fixtures', 'Results'] as const;
 
 function tabFromHash(): Tab {
   const h = location.hash.replace('#/', '').replace('#', '');
   return (TABS as string[]).includes(h) ? (h as Tab) : 'live';
+}
+
+function useIsDesktop() {
+  const [d, setD] = useState(() => window.matchMedia('(min-width: 768px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const f = () => setD(mq.matches);
+    mq.addEventListener('change', f);
+    return () => mq.removeEventListener('change', f);
+  }, []);
+  return d;
 }
 
 function ConnPill() {
@@ -38,13 +49,59 @@ const AROUND_GROUNDS = [
   { id: 'match3', name: 'Chennai Cheetahs vs Kolkata Knights', status: 'upcoming', time: 'Upcoming · 19:00 IST', venue: 'Chepauk' },
 ];
 
+type HubTab = 'live' | 'scorecard' | 'info';
+const HUB_TABS: { id: HubTab; label: string }[] = [
+  { id: 'live', label: 'Commentary' },
+  { id: 'scorecard', label: 'Scorecard' },
+  { id: 'info', label: 'Match Info' },
+];
+
+function MatchInfoCard() {
+  const sb = useStore(s => s.scoreboard);
+  if (!sb) return <div className="card p-6 skel h-40" aria-label="Loading match info" />;
+  const rows: [string, string][] = [
+    ['Status', sb.status === 'live' ? 'Live' : sb.status === 'innings_break' ? 'Innings break' : 'Full time'],
+    ['Innings', `Innings ${sb.currentInnings} of 2`],
+    ['Overs bowled', sb.overs],
+    ['Run rate', sb.runRate.toFixed(2)],
+    ...(sb.target != null ? [['Target', String(sb.target)] as [string, string]] : []),
+    ...(sb.need != null ? [['Runs needed', `${sb.need} off ${sb.ballsLeft} balls`] as [string, string]] : []),
+    ...(sb.requiredRate != null && sb.requiredRate !== Infinity ? [['Required rate', sb.requiredRate.toFixed(2)] as [string, string]] : []),
+    ['Cycle', String(sb.cycle)],
+  ];
+  return (
+    <div className="card p-4">
+      <h2 className="font-display text-lg font-bold sec-title mb-3">Match info</h2>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex flex-col">
+            <dt className="text-[10px] uppercase tracking-wider t-muted font-bold">{k}</dt>
+            <dd className="font-semibold tnum">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {sb.inningsEnds.length > 0 && (
+        <div className="mt-4 pt-3 border-t border-white/10 space-y-1.5">
+          <div className="text-[10px] uppercase tracking-wider t-muted font-bold">Innings scores</div>
+          {sb.inningsEnds.map(e => (
+            <div key={e.innings} className="text-sm flex justify-between">
+              <span className="t-muted">Innings {e.innings}</span>
+              <span className="font-bold tnum">{e.score}/{e.wickets} ({e.overs})</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function App() {
   useMatchSocket();
   const theme = useStore(s => s.theme);
   const set = useStore(s => s.set);
   const tab = useStore(s => s.tab);
-  const token = useStore(s => s.token);
-  const user = useStore(s => s.user);
+  const isDesktop = useIsDesktop();
+  const [hubTab, setHubTab] = useState<HubTab>('live');
 
   // hash routing: #/live #/scorecard #/predict #/chat #/ask
   useEffect(() => {
@@ -107,13 +164,13 @@ export default function App() {
             {AROUND_GROUNDS.map(m => (
               <div key={m.id} className="card card-lift p-4 cursor-pointer" onClick={() => { if (m.id === 'demo') location.hash = '#/live'; }}>
                 <div className="flex items-center justify-between mb-2">
-                  <span className={`text-xs font-bold uppercase tracking-wider ${m.status === 'live' ? 'text-[#0F7A4F]' : m.status === 'result' ? 'text-[#9ca3af]' : 'text-[#8b93b8]'}`}>
+                  <span className={`text-xs font-bold uppercase tracking-wider ${m.status === 'live' ? 'text-[#0F7A4F]' : m.status === 'result' ? 't-muted' : 't-muted'}`}>
                     {m.status}
                   </span>
                   {m.status === 'live' && <span className="pill live" style={{ fontSize: 10, padding: '3px 8px' }}><span className="dot" />live</span>}
                 </div>
                 <h3 className="font-display text-lg font-bold leading-tight">{m.name}</h3>
-                <p className="text-sm text-[#8b93b8] mt-2">{m.score || m.time} · {m.venue}</p>
+                <p className="text-sm t-muted mt-2">{m.score || m.time} · {m.venue}</p>
               </div>
             ))}
           </div>
@@ -122,51 +179,61 @@ export default function App() {
         {/* THE CRICKET HUB - Match Centre */}
         <section>
           <h2 className="font-display text-2xl font-bold tracking-wide mb-4 sec-title">THE CRICKET HUB — Match Centre</h2>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* left column: match info + tabs */}
-            <div className="lg:col-span-2 space-y-4">
+
+          {isDesktop ? (
+            <div className="grid grid-cols-3 gap-6 items-start">
+              {/* left: scoreboard + charts + tabbed panel */}
+              <div className="col-span-2 space-y-4">
+                <Scoreboard />
+                <ChartsRow />
+                <div className="card p-4">
+                  <div className="flex gap-2 border-b border-white/10 pb-2 mb-3" role="tablist">
+                    {HUB_TABS.map(t => (
+                      <button key={t.id} role="tab" aria-selected={hubTab === t.id}
+                        onClick={() => setHubTab(t.id)}
+                        className={`nav-pill ${hubTab === t.id ? 'active-nav' : ''}`}>
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                  {hubTab === 'live' && <BallFeed />}
+                  {hubTab === 'scorecard' && <ScorecardPanel />}
+                  {hubTab === 'info' && <MatchInfoCard />}
+                </div>
+              </div>
+
+              {/* right: predict + chat + ask */}
+              <div className="space-y-4">
+                <PredictPanel />
+                <ChatPanel />
+                <AskPanel />
+              </div>
+            </div>
+          ) : (
+            /* mobile: one panel per route */
+            <div className="space-y-4">
               <Scoreboard />
               <ChartsRow />
-              <div className="card p-4">
-                <div className="flex gap-4 border-b border-white/10 pb-2 mb-3">
-                  {['Commentary', 'Scorecard', 'Match Info'].map((l, i) => (
-                    <button key={l} onClick={() => set({ tab: i === 0 ? 'live' : i === 1 ? 'scorecard' : 'predict' })}
-                      className={`nav-pill ${tab === (i === 0 ? 'live' : i === 1 ? 'scorecard' : 'predict') ? 'active-nav' : ''}`}>
-                      {l}
-                    </button>
-                  ))}
-                </div>
-                {tab === 'live' && <BallFeed />}
-                {tab === 'scorecard' && <ScorecardPanel />}
-                {tab === 'predict' && <div className="text-sm text-[#8b93b8]">Scorecard panel moved to Scorecard tab.</div>}
-              </div>
+              {tab === 'live' && <BallFeed />}
+              {tab === 'scorecard' && <ScorecardPanel />}
+              {tab === 'predict' && <PredictPanel />}
+              {tab === 'chat' && <ChatPanel />}
+              {tab === 'ask' && <AskPanel />}
             </div>
-
-            {/* right sidebar: prediction poll + chat */}
-            <div className="space-y-4">
-              <div className="card p-4">
-                <h3 className="font-display text-lg font-bold sec-title mb-3">FAN PREDICTION</h3>
-                <div className="text-sm text-[#8b93b8] mb-3">What do you think the next over will produce?</div>
-                <div className="grid grid-cols-3 gap-2">
-                  {['0-5', '6-10', '11+'].map(b => (
-                    <button key={b} className="btn-ghost rounded-xl py-3 font-bold text-sm">{b}</button>
-                  ))}
-                </div>
-              </div>
-              <ChatPanel />
-            </div>
-          </div>
+          )}
         </section>
       </main>
 
-      {/* bottom tab bar */}
-      <nav className="tabbar" aria-label="Sections">
-        {TABS.map(t => (
-          <button key={t} onClick={() => set({ tab: t })} aria-current={tab === t ? 'page' : undefined}>
-            {TAB_LABEL[t]}
-          </button>
-        ))}
-      </nav>
+      {/* bottom tab bar (mobile) */}
+      {!isDesktop && (
+        <nav className="tabbar" aria-label="Sections">
+          {TABS.map(t => (
+            <button key={t} onClick={() => set({ tab: t })} aria-current={tab === t ? 'page' : undefined}>
+              {TAB_LABEL[t]}
+            </button>
+          ))}
+        </nav>
+      )}
       <AuthModal />
     </div>
   );
