@@ -2,7 +2,7 @@ import type { Ball, Scoreboard, ChatMessage, LeaderboardRow, User } from '@krikb
 import { create } from 'zustand';
 
 export type ConnState = 'live' | 'reconnecting' | 'offline';
-export type Tab = 'live' | 'scorecard' | 'predict' | 'chat' | 'ask' | 'fixtures' | 'results';
+export type Tab = 'live' | 'scorecard' | 'predict' | 'chat' | 'ask' | 'fixtures' | 'results' | 'match';
 
 interface MatchState {
   // theme

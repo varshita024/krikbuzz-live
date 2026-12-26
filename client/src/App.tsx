@@ -3,7 +3,7 @@ import { useStore, type Tab } from './store';
 import { useMatchSocket } from './hooks/useMatchSocket';
 import { Scoreboard } from './components/Scoreboard';
 import { BallFeed, ScorecardPanel, PredictPanel, ChatPanel, AskPanel } from './components/Panels';
-import { FixturesPage, ResultsPage } from './components/Pages';
+import { FixturesPage, ResultsPage, MatchDetailPage } from './components/Pages';
 import { AuthModal, UserChip } from './components/Auth';
 import { PushOptIn } from './components/PushOptIn';
 import { ChartsRow } from './components/Charts';
@@ -14,7 +14,7 @@ import type { ChatMessage, LeaderboardRow } from '@krikbuzz/shared';
 
 const ALL_TABS: Tab[] = ['live', 'scorecard', 'predict', 'chat', 'ask', 'fixtures', 'results'];
 const TABS: Tab[] = ['live', 'scorecard', 'predict', 'chat', 'ask']; // bottom bar
-const TAB_LABEL: Record<Tab, string> = { live: 'Commentary', scorecard: 'Scorecard', predict: 'Predict', chat: 'Fan Chat', ask: 'Ask', fixtures: 'Fixtures', results: 'Results' };
+const TAB_LABEL: Record<Tab, string> = { live: 'Commentary', scorecard: 'Scorecard', predict: 'Predict', chat: 'Fan Chat', ask: 'Ask', fixtures: 'Fixtures', results: 'Results', match: 'Match' };
 const NAV_LINKS: { label: string; href: string }[] = [
   { label: 'Match Centre', href: '#/live' },
   { label: 'Fixtures', href: '#/fixtures' },
@@ -23,7 +23,13 @@ const NAV_LINKS: { label: string; href: string }[] = [
 
 function tabFromHash(): Tab {
   const h = location.hash.replace('#/', '').replace('#', '');
+  if (h.startsWith('match/')) return 'match';
   return (ALL_TABS as string[]).includes(h) ? (h as Tab) : 'live';
+}
+
+function matchRefFromHash(): { id: string; cycle: number } | null {
+  const m = location.hash.replace(/^#\/?/, '').match(/^match\/([^/]+)\/(\d+)/);
+  return m ? { id: m[1], cycle: Number(m[2]) } : null;
 }
 
 function useIsDesktop() {
@@ -108,15 +114,21 @@ export default function App() {
   const tab = useStore(s => s.tab);
   const isDesktop = useIsDesktop();
   const [hubTab, setHubTab] = useState<HubTab>('live');
+  const [matchRef, setMatchRef] = useState<{ id: string; cycle: number } | null>(null);
 
-  // hash routing: #/live #/scorecard #/predict #/chat #/ask
+  // hash routing: #/live #/scorecard #/predict #/chat #/ask #/fixtures #/results #/match/<id>/<cycle>
   useEffect(() => {
-    const sync = () => set({ tab: tabFromHash() });
+    const sync = () => {
+      const ref = matchRefFromHash();
+      setMatchRef(ref);
+      set({ tab: tabFromHash() });
+    };
     sync();
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
   }, [set]);
   useEffect(() => {
+    if (tab === 'match') return; // detail URL managed by matchRef
     const h = `#/${tab}`;
     if (location.hash !== h) history.replaceState(null, '', h);
     document.title = `Krikbuzz Live — ${TAB_LABEL[tab]}`;
@@ -164,6 +176,7 @@ export default function App() {
 
       <main className="max-w-7xl mx-auto px-4 md:px-8 mt-6 space-y-6">
         {/* Around the Grounds */}
+        {tab !== 'match' && (
         <section>
           <h2 className="font-display text-2xl font-bold tracking-wide mb-4 sec-title">AROUND THE GROUNDS</h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -181,13 +194,15 @@ export default function App() {
             ))}
           </div>
         </section>
+        )}
 
-        {/* fixtures / results pages */}
+        {/* match detail / fixtures / results pages */}
+        {tab === 'match' && matchRef && <MatchDetailPage matchId={matchRef.id} cycle={matchRef.cycle} />}
         {tab === 'fixtures' && <FixturesPage />}
         {tab === 'results' && <ResultsPage />}
 
         {/* THE CRICKET HUB - Match Centre */}
-        {tab !== 'fixtures' && tab !== 'results' && (
+        {tab !== 'fixtures' && tab !== 'results' && tab !== 'match' && (
         <section>
           <h2 className="font-display text-2xl font-bold tracking-wide mb-4 sec-title">THE CRICKET HUB — Match Centre</h2>
 

@@ -4,6 +4,7 @@ import { SignupSchema, LoginSchema, PredictionSchema, ChatSchema, AskSchema, Sim
 import { prisma } from './db.js';
 import { signup, login, signToken, requireAuth, requireAdmin } from './auth.js';
 import { runtime } from './sim/runtime.js';
+import { scorecardForCycle, resultsForMatch } from './sim/history.js';
 import { moderate } from './chat/moderation.js';
 import { answerQuestion } from './llm/ask.js';
 import type { Hub } from './ws/hub.js';
@@ -83,9 +84,30 @@ export function apiRouter(hub: Hub): Router {
     } catch (e) { next(e); }
   });
 
+  r.get('/matches/:id/results', async (req, res, next) => {
+    try {
+      const m = await prisma.match.findUnique({ where: { id: req.params.id } });
+      if (!m) throw notFound('Match not found');
+      res.json({ results: await resultsForMatch(m) });
+    } catch (e) { next(e); }
+  });
+
   r.get('/matches/:id/scorecard', async (req, res, next) => {
     try {
       if (req.params.id !== 'demo') throw notFound('Match not found');
+      const cycleParam = parseInt(String(req.query.cycle ?? ''), 10);
+      if (Number.isFinite(cycleParam)) {
+        const m = await prisma.match.findUnique({ where: { id: 'demo' } });
+        if (!m) throw notFound('Match not found');
+        if (cycleParam === m.cycle) {
+          // current cycle — fall through to live runtime below
+        } else {
+          const card = await scorecardForCycle(m, cycleParam);
+          if (!card) throw notFound('No scorecard for that cycle');
+          res.json(card);
+          return;
+        }
+      }
       const s = runtime.state;
       if (!s) throw notFound('Match not found');
       const card = (st: import('@krikbuzz/shared').InningsState | null) => st ? {
