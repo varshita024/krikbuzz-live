@@ -3,6 +3,7 @@ import { useStore, type Tab } from './store';
 import { useMatchSocket } from './hooks/useMatchSocket';
 import { Scoreboard } from './components/Scoreboard';
 import { BallFeed, ScorecardPanel, PredictPanel, ChatPanel, AskPanel } from './components/Panels';
+import { FixturesPage, ResultsPage } from './components/Pages';
 import { AuthModal, UserChip } from './components/Auth';
 import { PushOptIn } from './components/PushOptIn';
 import { ChartsRow } from './components/Charts';
@@ -11,13 +12,18 @@ import { api } from './lib/api';
 import { Moon, Sun } from 'lucide-react';
 import type { ChatMessage, LeaderboardRow } from '@krikbuzz/shared';
 
-const TABS: Tab[] = ['live', 'scorecard', 'predict', 'chat', 'ask'];
-const TAB_LABEL: Record<Tab, string> = { live: 'Commentary', scorecard: 'Scorecard', predict: 'Predict', chat: 'Fan Chat', ask: 'Ask' };
-const NAV_LINKS = ['Match Centre', 'Fixtures', 'Results'] as const;
+const ALL_TABS: Tab[] = ['live', 'scorecard', 'predict', 'chat', 'ask', 'fixtures', 'results'];
+const TABS: Tab[] = ['live', 'scorecard', 'predict', 'chat', 'ask']; // bottom bar
+const TAB_LABEL: Record<Tab, string> = { live: 'Commentary', scorecard: 'Scorecard', predict: 'Predict', chat: 'Fan Chat', ask: 'Ask', fixtures: 'Fixtures', results: 'Results' };
+const NAV_LINKS: { label: string; href: string }[] = [
+  { label: 'Match Centre', href: '#/live' },
+  { label: 'Fixtures', href: '#/fixtures' },
+  { label: 'Results', href: '#/results' },
+];
 
 function tabFromHash(): Tab {
   const h = location.hash.replace('#/', '').replace('#', '');
-  return (TABS as string[]).includes(h) ? (h as Tab) : 'live';
+  return (ALL_TABS as string[]).includes(h) ? (h as Tab) : 'live';
 }
 
 function useIsDesktop() {
@@ -42,11 +48,11 @@ function ConnPill() {
   );
 }
 
-// mock match cards for "Around the Grounds"
+// match cards for "Around the Grounds"
 const AROUND_GROUNDS = [
-  { id: 'demo', name: 'Mumbai Meteors vs Delhi Dynamos', status: 'live', score: 'Live · 156/4 (12.3 overs)', venue: 'Wankhede' },
-  { id: 'match2', name: 'Sydney Sixers vs Perth Scorchers', status: 'result', score: 'Result · 182/7 (20 overs)', venue: 'SCG' },
-  { id: 'match3', name: 'Chennai Cheetahs vs Kolkata Knights', status: 'upcoming', time: 'Upcoming · 19:00 IST', venue: 'Chepauk' },
+  { id: 'demo', name: 'Mumbai Meteors vs Delhi Dynamos', status: 'live', score: 'Live · watch ball by ball', venue: 'Wankhede', href: '#/live' },
+  { id: 'match3', name: 'Chennai Cheetahs vs Kolkata Knights', status: 'upcoming', score: 'Upcoming · 19:00 IST', venue: 'Chepauk', href: '#/fixtures' },
+  { id: 'match2', name: 'Sydney Sixers vs Perth Scorchers', status: 'result', score: 'Result · Sydney won by 24 runs', venue: 'SCG', href: '#/results' },
 ];
 
 type HubTab = 'live' | 'scorecard' | 'info';
@@ -142,7 +148,7 @@ export default function App() {
           </a>
           <nav className="hidden md:flex gap-6 text-sm font-semibold">
             {NAV_LINKS.map(l => (
-              <a key={l} href={l === 'Match Centre' ? '#/live' : '#'} className="hover:text-[#b45309] dark:hover:text-[#FFB000] transition-colors">{l}</a>
+              <a key={l.label} href={l.href} className="hover:text-[#b45309] dark:hover:text-[#FFB000] transition-colors">{l.label}</a>
             ))}
           </nav>
         </div>
@@ -162,7 +168,7 @@ export default function App() {
           <h2 className="font-display text-2xl font-bold tracking-wide mb-4 sec-title">AROUND THE GROUNDS</h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {AROUND_GROUNDS.map(m => (
-              <div key={m.id} className="card card-lift p-4 cursor-pointer" onClick={() => { if (m.id === 'demo') location.hash = '#/live'; }}>
+              <div key={m.id} className="card card-lift p-4 cursor-pointer" onClick={() => { location.hash = m.href; }}>
                 <div className="flex items-center justify-between mb-2">
                   <span className={`text-xs font-bold uppercase tracking-wider ${m.status === 'live' ? 'text-[#0F7A4F]' : m.status === 'result' ? 't-muted' : 't-muted'}`}>
                     {m.status}
@@ -170,13 +176,18 @@ export default function App() {
                   {m.status === 'live' && <span className="pill live" style={{ fontSize: 10, padding: '3px 8px' }}><span className="dot" />live</span>}
                 </div>
                 <h3 className="font-display text-lg font-bold leading-tight">{m.name}</h3>
-                <p className="text-sm t-muted mt-2">{m.score || m.time} · {m.venue}</p>
+                <p className="text-sm t-muted mt-2">{m.score} · {m.venue}</p>
               </div>
             ))}
           </div>
         </section>
 
+        {/* fixtures / results pages */}
+        {tab === 'fixtures' && <FixturesPage />}
+        {tab === 'results' && <ResultsPage />}
+
         {/* THE CRICKET HUB - Match Centre */}
+        {tab !== 'fixtures' && tab !== 'results' && (
         <section>
           <h2 className="font-display text-2xl font-bold tracking-wide mb-4 sec-title">THE CRICKET HUB — Match Centre</h2>
 
@@ -222,6 +233,7 @@ export default function App() {
             </div>
           )}
         </section>
+        )}
       </main>
 
       {/* bottom tab bar (mobile) */}
