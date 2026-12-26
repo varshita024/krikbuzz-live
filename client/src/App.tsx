@@ -137,12 +137,12 @@ export default function App() {
       {/* top nav */}
       <header className="nav-top sticky top-0 z-50 h-16 flex items-center justify-between px-4 md:px-8">
         <div className="flex items-center gap-6">
-          <a href="#/live" className="font-display text-2xl font-extrabold tracking-wide text-[#1a1a1a] dark:text-[#F7F9FF]">
-            Krik<span className="bg-gradient-to-r from-[#FFB000] to-[#FF8A00] bg-clip-text text-transparent">buzz</span> <span className="text-[#FFB000]">Live</span>
+          <a href="#/live" className="font-display text-2xl font-extrabold tracking-wide t-body">
+            Krik<span className="t-gold">buzz</span> <span className="t-gold">Live</span>
           </a>
           <nav className="hidden md:flex gap-6 text-sm font-semibold">
             {NAV_LINKS.map(l => (
-              <a key={l} href={l === 'Match Centre' ? '#/live' : '#'} className="hover:text-[#FFB000] transition-colors">{l}</a>
+              <a key={l} href={l === 'Match Centre' ? '#/live' : '#'} className="hover:text-[#b45309] dark:hover:text-[#FFB000] transition-colors">{l}</a>
             ))}
           </nav>
         </div>

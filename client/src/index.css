@@ -105,6 +105,18 @@ body.theme-light {
 .theme-light .new-balls-pill { background: linear-gradient(135deg, #eef0f4, #e2e5ec); color: #b45309; border-color: rgba(255,176,0,.6); }
 .theme-light .moment-sweep::before { background: linear-gradient(90deg, transparent, rgba(255,176,0,.5), transparent); }
 
+/* hero internals stay dark in light theme too */
+.theme-light .scoreboard-hero .bg-white\/5,
+.theme-light .scoreboard-hero .bg-white\/10 { background: rgba(247,249,255,.06) !important; }
+.theme-light .scoreboard-hero .border-white\/10,
+.theme-light .scoreboard-hero .border-white\/15 { border-color: rgba(247,249,255,.14) !important; }
+.theme-light .scoreboard-hero .tok { background: rgba(247,249,255,.07); border-color: rgba(247,249,255,.14); color: #9aa3c7; }
+.theme-light .scoreboard-hero .tok.four { background: rgba(255,176,0,.2); color: var(--color-marigold); border-color: rgba(255,176,0,.6); }
+.theme-light .scoreboard-hero .tok.six { background: linear-gradient(140deg, rgba(255,176,0,.35), rgba(200,30,58,.3)); color: #ffd479; border-color: rgba(255,176,0,.65); }
+.theme-light .scoreboard-hero .tok.wkt { background: linear-gradient(140deg, rgba(200,30,58,.55), rgba(120,10,30,.5)); color: #fff; border-color: rgba(255,120,140,.6); }
+.theme-light .scoreboard-hero .tok.extra { background: rgba(247,249,255,.16); color: var(--color-flood); }
+.theme-light .scoreboard-hero .feed-item:hover { background: transparent; }
+
 /* ---- dark theme ---- */
 body.theme-dark {
   background:

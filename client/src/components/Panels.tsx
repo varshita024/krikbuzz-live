@@ -164,7 +164,7 @@ export function PredictPanel() {
             <div className="grid grid-cols-3 gap-2 mt-3">
               {(['0-5', '6-10', '11+'] as const).map(b => (
                 <button key={b} onClick={() => predict(b)}
-                  className={`card-lift rounded-xl border p-4 text-center transition ${sel === b ? 'border-[#FFB000] bg-gradient-to-b from-[#FFB000]/20 to-[#FFB000]/5 shadow-[0_0_20px_-6px_rgba(255,176,0,.6)]' : 'border-white/10 bg-white/5 hover:border-[#FFB000]/50'}`}>
+                  className={`card-lift rounded-xl border p-4 text-center transition ${sel === b ? 'border-[#FFB000] bg-gradient-to-b from-[#FFB000]/20 to-[#FFB000]/5 shadow-[0_0_20px_-6px_rgba(255,176,0,.6)] text-[#1a1206]' : 'border-white/10 bg-white/5 hover:border-[#FFB000]/50'}`}>
                   <div className="font-display text-2xl font-extrabold">{b}</div>
                   <div className="text-[10px] uppercase tracking-wider t-muted">{b === '0-5' ? 'dot-heavy' : b === '6-10' ? 'steady' : 'blitz'}</div>
                 </button>
@@ -239,7 +239,7 @@ export function ChatPanel() {
         {chat.length === 0 && <p className="text-sm t-muted text-center py-8">No messages yet — say cheer! 🎉</p>}
         {chat.map(m => (
           <div key={m.id} className="flex gap-2 items-start">
-            <div className="w-7 h-7 rounded-lg bg-[#17205C] border border-white/10 flex items-center justify-center text-xs font-bold flex-none">
+            <div className="w-7 h-7 rounded-lg bg-[#17205C] border border-white/10 flex items-center justify-center text-xs font-bold flex-none text-white">
               {(m.name || '?')[0].toUpperCase()}
             </div>
             <div className="text-sm">
@@ -360,7 +360,7 @@ export function DesktopTabs() {
       {TABS.map(t => (
         <button key={t.id} role="tab" aria-selected={tab === t.id}
           onClick={() => set({ tab: t.id })}
-          className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold border ${tab === t.id ? 'bg-[#17205C] border-[#FFB000]/50 t-gold' : 'border-white/10 t-muted hover:border-[#FFB000]/50'}`}>
+          className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold border ${tab === t.id ? 'bg-[#17205C] border-[#FFB000]/50 text-[#FFB000]' : 'border-white/10 t-muted hover:border-[#FFB000]/50'}`}>
           <t.icon size={16} />{t.label}
         </button>
       ))}

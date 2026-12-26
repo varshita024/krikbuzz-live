@@ -77,7 +77,7 @@ export function AuthModal() {
           )}
           {err && <p className="text-xs t-error" role="alert">{err}</p>}
           <button type="submit" disabled={busy}
-            className="w-full rounded-xl bg-[#17205C] border border-[#FFB000]/50 t-gold font-bold py-2.5 text-sm disabled:opacity-40">
+            className="w-full rounded-xl bg-[#17205C] border border-[#FFB000]/50 text-[#FFB000] font-bold py-2.5 text-sm disabled:opacity-40">
             {busy ? '…' : mode === 'login' ? 'Log in' : 'Create account'}
           </button>
         </form>
