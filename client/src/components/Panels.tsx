@@ -137,17 +137,20 @@ export function PredictPanel() {
   const [msg, setMsg] = useState('');
   const open = sb?.openOver;
 
-  const predict = async (bucket: string) => {
-    if (!token) { useStore.getState().requireAuth(() => predict(bucket)); return; }
-    if (!open) { setMsg('No over is open right now.'); return; }
+  const doPredict = async (bucket: string, innings: number, over: number) => {
     setSel(bucket); setMsg('Locking in…');
     try {
-      await api('/matches/demo/predictions', { body: { innings: open.innings, over: open.over, bucket } });
+      await api('/matches/demo/predictions', { body: { innings, over, bucket } });
       setMsg('Locked in! Points land when the over ends.');
     } catch (e: any) {
       setSel(null);
       setMsg(e.message || 'Prediction failed');
     }
+  };
+  const predict = (bucket: string) => {
+    if (!open) { setMsg('No over is open right now.'); return; }
+    if (!token) { useStore.getState().requireAuth(() => doPredict(bucket, open.innings, open.over)); return; }
+    void doPredict(bucket, open.innings, open.over);
   };
 
   return (
@@ -209,11 +212,7 @@ export function ChatPanel() {
     return () => clearInterval(t);
   }, [cooldown > 0]);
 
-  const send = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const msg = text.trim();
-    if (!msg) return;
-    if (!token) { useStore.getState().requireAuth(() => send(e)); return; }
+  const doSend = async (msg: string) => {
     setErr('');
     try {
       await api('/matches/demo/chat', { body: { text: msg } });
@@ -223,6 +222,13 @@ export function ChatPanel() {
       else if (ex.status === 422) { setErr('That message can\'t be shown — keep it friendly. Your text is still here.'); }
       else setErr(ex.message || 'Failed to send');
     }
+  };
+  const send = (e: React.FormEvent) => {
+    e.preventDefault();
+    const msg = text.trim();
+    if (!msg) return;
+    if (!token) { useStore.getState().requireAuth(() => doSend(msg)); return; }
+    void doSend(msg);
   };
 
   return (
@@ -274,10 +280,7 @@ export function AskPanel() {
     }
   }, []);
 
-  const ask = async (question?: string) => {
-    const questionText = (question ?? q).trim();
-    if (!questionText) return;
-    if (!token) { useStore.getState().requireAuth(() => ask(questionText)); return; }
+  const doAsk = async (questionText: string) => {
     setQ(''); setBusy(true);
     setItems(prev => [...prev, { q: questionText, a: '…' }]);
     try {
@@ -287,6 +290,12 @@ export function AskPanel() {
       setItems(prev => prev.map((it, i) => i === prev.length - 1 ? { ...it, a: `Sorry — ${e.message}` } : it));
     } finally { setBusy(false); }
   };
+  const ask = (question?: string) => {
+    const questionText = (question ?? q).trim();
+    if (!questionText) return;
+    if (!token) { useStore.getState().requireAuth(() => doAsk(questionText)); return; }
+    void doAsk(questionText);
+  };
 
   return (
     <section className="card p-4" aria-label="Ask the match">
@@ -294,7 +303,7 @@ export function AskPanel() {
       <p className="text-xs text-[#8b93b8] mt-1">Answers come only from live match data.</p>
       <div className="flex flex-wrap gap-2 mt-3">
         {['Who is the top scorer?', 'What is the current score?', 'What is the run rate?', 'How many boundaries?'].map(s => (
-          <button key={s} onClick={() => ask(s)} className="text-xs rounded-full border border-white/10 bg-white/5 px-3 py-1.5 hover:border-[#FFB000]/50">{s}</button>
+          <button key={s} onClick={() => setQ(s)} className="text-xs rounded-full border border-white/10 bg-white/5 px-3 py-1.5 hover:border-[#FFB000]/50">{s}</button>
         ))}
       </div>
       <div className="mt-3 space-y-2 max-h-[40vh] overflow-y-auto">
