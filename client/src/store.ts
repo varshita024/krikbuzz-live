@@ -5,6 +5,8 @@ export type ConnState = 'live' | 'reconnecting' | 'offline';
 export type Tab = 'live' | 'scorecard' | 'predict' | 'chat' | 'ask';
 
 interface MatchState {
+  // theme
+  theme: 'light' | 'dark';
   // auth
   token: string | null;
   user: User | null;
@@ -42,6 +44,7 @@ const readLastSeq = () => Number(localStorage.getItem(LAST_SEQ_KEY) || 0) || 0;
 const MAX_CHAT = 200;
 
 export const useStore = create<MatchState>((set, get) => ({
+  theme: localStorage.getItem('kb_theme') === 'dark' ? 'dark' : 'light',
   token: localStorage.getItem('kb_token'),
   user: JSON.parse(localStorage.getItem('kb_user') || 'null'),
   conn: 'offline',
@@ -58,7 +61,10 @@ export const useStore = create<MatchState>((set, get) => ({
   authOpen: false,
   pendingAction: null,
 
-  set: (p) => set(p),
+  set: (p) => {
+    if ('theme' in p && p.theme) localStorage.setItem('kb_theme', p.theme);
+    set(p);
+  },
 
   pushBall: (b) => {
     const s = get();
