@@ -3,7 +3,7 @@ services:
     name: krikbuzz-live
     runtime: node
     region: singapore
-    plan: starter
+    plan: free
     buildCommand: npm ci && npx prisma generate --schema server/prisma/schema.prisma && npx prisma db push --schema server/prisma/schema.prisma --skip-generate && npm run build
     startCommand: node server/dist/index.js
     healthCheckPath: /api/health
