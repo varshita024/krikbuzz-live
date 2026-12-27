@@ -6,7 +6,6 @@ services:
     plan: starter
     buildCommand: npm ci && npx prisma generate --schema server/prisma/schema.prisma && npm run build
     startCommand: node server/dist/index.js
-    releaseCommand: npx prisma db push --schema server/prisma/schema.prisma --skip-generate
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
@@ -14,11 +13,6 @@ services:
       - key: DATABASE_URL
         fromDatabase:
           name: krikbuzz-db
-          property: connectionString
-      - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: krikbuzz-redis
           property: connectionString
       - key: JWT_SECRET
         generateValue: true
@@ -43,9 +37,3 @@ databases:
     user: krikbuzz
     plan: free
     region: singapore
-
-keyvalue:
-  - name: krikbuzz-redis
-    plan: free
-    region: singapore
-    maxmemoryPolicy: allkeys-lru
