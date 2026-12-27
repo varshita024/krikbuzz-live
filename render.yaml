@@ -41,11 +41,11 @@ databases:
   - name: krikbuzz-db
     databaseName: krikbuzz
     user: krikbuzz
-    plan: starter
+    plan: free
     region: singapore
 
 keyvalue:
   - name: krikbuzz-redis
-    plan: starter
+    plan: free
     region: singapore
     maxmemoryPolicy: allkeys-lru
